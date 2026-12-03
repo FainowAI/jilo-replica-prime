@@ -5,6 +5,7 @@ import { getShopifyAdminToken, forceRefreshShopifyAdminToken } from "../_shared/
 import { mapFinancialStatus } from "../_shared/order-status-map.ts";
 import { resolveOrderPaymentMethod } from "../_shared/order-payment-method.ts";
 import { readRawBody, verifyShopifyHmac } from "../_shared/shopify-webhook-body.ts";
+import { toE164BR } from "../_shared/phone.ts";
 
 const SHOPIFY_SHIPPING_VARIANT_GID = Deno.env.get("SHOPIFY_SHIPPING_VARIANT_ID") ?? "";
 
@@ -111,7 +112,7 @@ async function resolveShippingAddress(payload: any): Promise<Record<string, unkn
 
   const { data: addr } = await supabase
     .from("addresses")
-    .select("recipient_name, cep, street, number, complement, neighborhood, city, state")
+    .select("recipient_name, cep, street, number, complement, neighborhood, city, state, phone")
     .eq("id", selectedAddressId)
     .maybeSingle();
 
@@ -142,7 +143,7 @@ async function resolveShippingAddress(payload: any): Promise<Record<string, unkn
     first_name: firstName,
     last_name: lastName,
     name: addr.recipient_name,
-    phone: null, // ponytail: phone do destino fica null; upgrade: join em profiles.phone por user_id se o Uber precisar.
+    phone: toE164BR(addr.phone), // telefone do endereço (com DDD), usado para combinar a entrega / Uber.
   };
 }
 

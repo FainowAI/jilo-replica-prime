@@ -115,6 +115,7 @@ function makeFakeDb(): { db: VrCheckoutDb; rows: VrTransactionRow[] } {
         complement: null,
         neighborhood: "Centro",
         cep: "12345678",
+        phone: "(12) 99999-8888",
       };
     },
     async getShopifyCustomerId() {

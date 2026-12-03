@@ -33,6 +33,7 @@ import {
 } from "../_shared/cielo-client.ts";
 import { completeDraftOrder, createDraftOrder, deleteDraftOrder, type DraftOrderInput } from "../_shared/shopify-draft-order.ts";
 import { isValidCpf } from "../_shared/cpf.ts";
+import { toE164BR } from "../_shared/phone.ts";
 import {
   buildCorsHeaders,
   classifySale,
@@ -115,6 +116,7 @@ export interface OwnAddress {
   complement: string | null;
   neighborhood: string;
   cep: string;
+  phone: string | null;
 }
 
 export interface CieloCheckoutDb {
@@ -187,6 +189,7 @@ function buildShippingAddress(address: OwnAddress): DraftOrderInput["shippingAdd
     provinceCode: address.state.trim().toUpperCase(),
     zip: address.cep,
     countryCode: "BR",
+    phone: toE164BR(address.phone) ?? undefined,
   };
 }
 
@@ -578,7 +581,7 @@ export function buildDefaultDeps(): CieloCheckoutDeps {
     async getOwnAddress(addressId, userId) {
       const { data } = await serviceClient
         .from("addresses")
-        .select("id, state, city, recipient_name, street, number, complement, neighborhood, cep")
+        .select("id, state, city, recipient_name, street, number, complement, neighborhood, cep, phone")
         .eq("id", addressId)
         .eq("user_id", userId)
         .maybeSingle();
@@ -593,6 +596,7 @@ export function buildDefaultDeps(): CieloCheckoutDeps {
         complement: data.complement,
         neighborhood: data.neighborhood,
         cep: data.cep,
+        phone: data.phone,
       };
     },
     async getShopifyCustomerId(userId) {

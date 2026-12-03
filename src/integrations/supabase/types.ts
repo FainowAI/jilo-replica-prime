@@ -25,6 +25,7 @@ export type Database = {
           label: string
           neighborhood: string
           number: string
+          phone: string | null
           recipient_name: string | null
           state: string
           street: string
@@ -41,6 +42,7 @@ export type Database = {
           label?: string
           neighborhood: string
           number: string
+          phone?: string | null
           recipient_name?: string | null
           state: string
           street: string
@@ -57,6 +59,7 @@ export type Database = {
           label?: string
           neighborhood?: string
           number?: string
+          phone?: string | null
           recipient_name?: string | null
           state?: string
           street?: string
