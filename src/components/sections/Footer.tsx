@@ -65,7 +65,6 @@ const Footer = () => {
           </address>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>© 2026 Jilo. Todos os direitos reservados.</p>
-            <p>DaJu Alimentação · CNPJ: 39.659.013/0001-02</p>
           </div>
         </div>
       </div>
