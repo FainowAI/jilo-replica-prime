@@ -51,7 +51,7 @@ A área do cliente Jilo é um sistema completo de gestão pessoal, acessível vi
 
 ## Tabelas do banco (ver `fluxo-infraestrutura.md` para schema completo)
 - `profiles` — dados pessoais + `shopify_customer_id` + `default_shipping_address_id`
-- `addresses` — múltiplos endereços por usuário com `is_default`
+- `addresses` — múltiplos endereços por usuário com `is_default`; inclui `phone` (telefone com DDD do destinatário, usado para combinar a entrega — nullable no banco, obrigatório no formulário; R101)
 - `orders` / `order_items` / `order_status_history` — **NÃO são mais lidas pela área do cliente**. Os pedidos exibidos ao usuário vêm ao vivo da Shopify Admin API (edge function `customer-orders`). Essas tabelas continuam populadas pelo webhook e servem backend/admin/Bling/Uber, mas: (a) o webhook nunca preenche `orders.user_id` (por isso a página ficava vazia), e (b) a captura estava incompleta. A fonte de verdade dos pedidos é a Shopify.
 
 ## Regras de negócio
@@ -79,7 +79,7 @@ A área do cliente Jilo é um sistema completo de gestão pessoal, acessível vi
 ### Gestão de endereços
 1. Acessa `/conta/enderecos`
 2. Clica "Novo endereço" → abre `AddressFormDialog`
-3. Preenche campos obrigatórios + marca "padrão" se quiser
+3. Preenche campos obrigatórios (inclui **Telefone com DDD**, validado 10/11 dígitos — R101) + marca "padrão" se quiser
 4. `useCreateAddress` insere via Supabase com `user_id` automático
 5. Trigger do DB garante unicidade de default
 6. Lista recarrega via `queryClient.invalidateQueries`

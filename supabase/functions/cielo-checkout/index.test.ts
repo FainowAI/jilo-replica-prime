@@ -57,7 +57,7 @@ function fakeDb(): { db: CieloCheckoutDb; rows: CieloTransactionRow[] } {
       return 0;
     },
     async getOwnAddress(id) {
-      return { id, state: "SP", city: "São José dos Campos", recipientName: "Fulano", street: "Rua X", number: "10", complement: null, neighborhood: "Centro", cep: "12345678" };
+      return { id, state: "SP", city: "São José dos Campos", recipientName: "Fulano", street: "Rua X", number: "10", complement: null, neighborhood: "Centro", cep: "12345678", phone: "(12) 99999-8888" };
     },
     async getShopifyCustomerId() {
       return "gid://shopify/Customer/1";

@@ -7,6 +7,15 @@ import type { Tables } from "@/integrations/supabase/types";
 import { analytics } from "@/analytics/events";
 import { validateCep, formatCep } from "@/lib/cepValidator";
 
+// Máscara de telefone BR: (DD) 9999-9999 (fixo) ou (DD) 99999-9999 (celular).
+function formatPhone(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
 interface AddressFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -15,7 +24,7 @@ interface AddressFormDialogProps {
 
 const AddressFormDialog = ({ open, onOpenChange, address }: AddressFormDialogProps) => {
   const [form, setForm] = useState({
-    label: "Casa", recipient_name: "", cep: "", street: "", number: "",
+    label: "Casa", recipient_name: "", phone: "", cep: "", street: "", number: "",
     complement: "", neighborhood: "", city: "", state: "SP", is_default: false,
   });
 
@@ -51,6 +60,7 @@ const AddressFormDialog = ({ open, onOpenChange, address }: AddressFormDialogPro
       setForm({
         label: address.label,
         recipient_name: address.recipient_name ?? "",
+        phone: address.phone ?? "",
         cep: address.cep,
         street: address.street,
         number: address.number,
@@ -61,7 +71,7 @@ const AddressFormDialog = ({ open, onOpenChange, address }: AddressFormDialogPro
         is_default: address.is_default,
       });
     } else {
-      setForm({ label: "Casa", recipient_name: "", cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "SP", is_default: false });
+      setForm({ label: "Casa", recipient_name: "", phone: "", cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "SP", is_default: false });
     }
   }, [address, open]);
 
@@ -74,6 +84,13 @@ const AddressFormDialog = ({ open, onOpenChange, address }: AddressFormDialogPro
     }
     if (form.state.length !== 2) {
       toast.error("UF deve ter 2 caracteres (ex: SP, RJ)");
+      return;
+    }
+    // Telefone obrigatório (DDD + número): 10 dígitos (fixo) ou 11 (celular).
+    // É o contato usado para combinar a entrega.
+    const phoneDigits = form.phone.replace(/\D/g, "");
+    if (phoneDigits.length !== 10 && phoneDigits.length !== 11) {
+      toast.error("Telefone inválido. Informe DDD + número, ex: (12) 99999-8888");
       return;
     }
 
@@ -116,6 +133,15 @@ const AddressFormDialog = ({ open, onOpenChange, address }: AddressFormDialogPro
               <input type="text" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
                 className="w-full px-3 py-2 border border-[#e8e8e4] rounded-lg text-sm font-sans focus:outline-none focus:border-[#1e3a1e]" />
             </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-[#6b6b6b] font-sans block mb-1">Telefone (com DDD)</label>
+            <input type="tel" inputMode="numeric" value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })} required
+              placeholder="(12) 99999-8888" maxLength={16}
+              className="w-full px-3 py-2 border border-[#e8e8e4] rounded-lg text-sm font-sans focus:outline-none focus:border-[#1e3a1e]" />
+            <p className="text-[11px] text-[#9a9a9a] font-sans mt-1">Usado para combinar a entrega.</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">

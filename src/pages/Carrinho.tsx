@@ -270,7 +270,9 @@ const Carrinho = () => {
       if (selectedAddress) {
         await setCartDeliveryAddress(cartId, selectedAddress).catch(() => {});
       }
-      await setCartBuyerIdentity(cartId, { email: user?.email, phone: profile?.phone }).catch(() => {});
+      // Telefone de contato do pedido: usa o do perfil e, se vazio, o do endereço
+      // selecionado — garante que o pedido saia com um telefone para a entrega.
+      await setCartBuyerIdentity(cartId, { email: user?.email, phone: profile?.phone || selectedAddress?.phone }).catch(() => {});
       await useCartStore.getState().refreshCartDetails().catch(() => {});
     }
     return useCartStore.getState().getCheckoutUrl();

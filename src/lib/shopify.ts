@@ -637,13 +637,19 @@ const CART_BUYER_IDENTITY_UPDATE_MUTATION = `
   }
 `;
 
+// Normaliza telefone BR para E.164 (+55DDDNUMERO). Retorna undefined se não der
+// para normalizar (precisa de 10/11 dígitos nacionais), para não derrubar a mutation.
+export function normalizeBrPhoneE164(raw: string | null | undefined): string | undefined {
+  const digits = (raw ?? "").replace(/\D/g, "");
+  const national = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
+  return national.length === 10 || national.length === 11 ? `+55${national}` : undefined;
+}
+
 // Limpa campos vazios. O telefone vai em E.164 (+55...); se não der pra normalizar é
 // omitido, senão a Shopify rejeitaria a mutation inteira e o e-mail se perderia junto.
 export function buildBuyerIdentity(identity: { email?: string | null; phone?: string | null }) {
   const email = identity.email?.trim();
-  const digits = (identity.phone ?? "").replace(/\D/g, "");
-  const national = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
-  const phone = national.length === 10 || national.length === 11 ? `+55${national}` : undefined;
+  const phone = normalizeBrPhoneE164(identity.phone);
   return { ...(email && { email }), ...(phone && { phone }), countryCode: "BR" };
 }
 
@@ -675,6 +681,7 @@ const CART_DELIVERY_ADDRESSES_ADD_MUTATION = `
 
 interface CartDeliveryAddressInput {
   recipient_name: string | null;
+  phone: string | null;
   cep: string;
   street: string;
   number: string;
@@ -694,7 +701,7 @@ function splitRecipientName(fullName: string | null | undefined): { firstName: s
 // Anexa o endereço selecionado de fato ao cart (cartDeliveryAddressesAdd, selected: true)
 // — vira o shipping_address do pedido na Shopify. O attribute selected_address_id
 // (setCartAttributes) continua sendo gravado à parte para sync futuro.
-// ponytail: phone fica de fora (tabela addresses não tem telefone; upgrade: profile.phone se o Uber precisar dele).
+// phone: vai o telefone do endereço (addresses.phone, obrigatório no formulário) em E.164.
 // ponytail: cartDeliveryAddressesReplace não existe na API 2025-07; checkout 2x pode duplicar endereço no cart, mas o último selected:true vence no checkout.
 export async function setCartDeliveryAddress(
   cartId: string,
@@ -709,6 +716,9 @@ export async function setCartDeliveryAddress(
     .map((s) => s?.trim())
     .filter(Boolean)
     .join(" - ") || undefined;
+  // Telefone do destino → vira o shipping_address.phone do pedido na Shopify
+  // (aparece no romaneio). Omitido se não normalizar, pra não derrubar a mutation.
+  const phone = normalizeBrPhoneE164(address.phone);
 
   const data = await storefrontApiRequest(CART_DELIVERY_ADDRESSES_ADD_MUTATION, {
     cartId,
@@ -727,6 +737,7 @@ export async function setCartDeliveryAddress(
             provinceCode: address.state.trim().toUpperCase(),
             zip: address.cep,
             countryCode: "BR",
+            ...(phone && { phone }),
           },
         },
       },
