@@ -1,6 +1,6 @@
 const metrics = [
-  { value: "+2.400", label: "Clientes satisfeitos" },
-  { value: "24", label: "Pratos no cardápio" },
+  { value: "5,0 ⭐", label: "no Google" },
+  { value: "26", label: "Pratos no cardápio" },
   { value: "0", label: "Conservantes" },
 ];
 

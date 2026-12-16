@@ -1,4 +1,4 @@
-import { Star, ChevronRight, Minus, Plus, ShoppingBag, ShieldCheck, Thermometer, Leaf } from "lucide-react";
+import { ChevronRight, Minus, Plus, ShoppingBag, ShieldCheck, Thermometer, Leaf } from "lucide-react";
 
 export function ProductDetails() {
     return (
@@ -38,17 +38,6 @@ export function ProductDetails() {
                             </h1>
 
                             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                                <div className="flex text-amber-500">
-                                    <Star className="w-4 h-4 fill-current" />
-                                    <Star className="w-4 h-4 fill-current" />
-                                    <Star className="w-4 h-4 fill-current" />
-                                    <Star className="w-4 h-4 fill-current" />
-                                    <Star className="w-4 h-4 fill-current" />
-                                </div>
-                                <span className="font-medium text-secondary-foreground ml-1">4,7</span>
-                                <span>·</span>
-                                <a href="#reviews" className="underline hover:text-primary transition-colors">Ver avaliações dos clientes</a>
-                                <span className="hidden sm:inline">|</span>
                                 <span>Código: G01</span>
                             </div>
                         </div>

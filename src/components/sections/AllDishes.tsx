@@ -160,7 +160,7 @@ const AllDishes = () => {
             Todos os Pratos
           </h2>
           <p className="text-[16px] text-[#6b6b6b] font-sans font-normal leading-[24px] mb-8">
-            24 opções artesanais para montar sua semana.
+            26 opções artesanais para montar sua semana.
           </p>
 
           <div className="flex flex-wrap gap-2 lg:gap-3 justify-start mb-4">

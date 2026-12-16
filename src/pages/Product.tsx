@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Minus, Plus, ShoppingBag, Zap, Star, ShieldCheck, ThermometerSnowflake, Leaf } from "lucide-react";
+import { ChevronRight, Minus, Plus, ShoppingBag, Zap, ShieldCheck, ThermometerSnowflake, Leaf } from "lucide-react";
 import { storefrontApiRequest, PRODUCT_BY_HANDLE_QUERY, PRODUCTS_QUERY, excludeInternalShipping, setCartAttributes, setCartBuyerIdentity, appendReturnToCheckoutUrl } from "@/lib/shopify";
 import { SITE_URL } from "@/config/site";
 import { useCartStore } from "@/stores/cartStore";
@@ -296,20 +296,8 @@ export default function Product() {
               {productData.title}
             </h1>
 
-            {/* Ratings and Code */}
+            {/* Código do produto (nota/avaliações por produto removidas: não existe base de avaliações por produto) */}
             <div className="flex flex-wrap items-center gap-[12px] mb-[24px]">
-              <div className="flex items-center gap-[2px] text-[#d4a017]">
-                <Star className="w-[14px] h-[14px] fill-current" />
-                <Star className="w-[14px] h-[14px] fill-current" />
-                <Star className="w-[14px] h-[14px] fill-current" />
-                <Star className="w-[14px] h-[14px] fill-current" />
-                <Star className="w-[14px] h-[14px] fill-current" />
-                <span className="text-[13px] font-bold font-sans text-[#1a1a1a] ml-1">4.7</span>
-              </div>
-              <span className="text-[13px] text-[#6b6b6b] cursor-pointer hover:text-[#1a1a1a] underline underline-offset-2 decoration-[#e8e8e4] hover:decoration-[#1a1a1a] transition-all">
-                Ver avaliações dos clientes
-              </span>
-              <div className="w-px h-[12px] bg-[#e8e8e4]" />
               <span className="text-[13px] text-[#b0aea8]">
                 Cód: {productData.variants.edges[0]?.node.sku || productData.id?.slice(-6) || "JL01"}
               </span>

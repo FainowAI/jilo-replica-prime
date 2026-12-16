@@ -1,21 +1,29 @@
 import { Star } from "lucide-react";
 
+// Depoimentos REAIS extraídos das avaliações do Google (5 estrelas).
+// Nome exibido: primeiro nome + inicial do sobrenome.
 const testimonials = [
   {
-    name: "Mariana S.",
-    text: "Mudou minha rotina! Os pratos são deliciosos e super práticos. Não volto mais para delivery.",
+    name: "Sylvinha B.",
+    text: "Me surpreendeu desde o primeiro contato. Pedi informações pelo Instagram e a Julia me ajudou a finalizar o pedido e fez a minha entrega no mesmo dia. As marmitas vieram numa sacolinha linda. Adorei o cuidado em todos os detalhes e a comida muito saborosa! Nota 10/10.",
     stars: 5,
   },
   {
-    name: "Carlos R.",
-    text: "Qualidade incrível. O salmão é melhor que restaurante. Minha família toda aprovou.",
+    name: "Thiago M.",
+    text: "Finalmente encontrei uma marmita com gostinho de comida caseira, opções variadas e um ótimo custo! Vale super a pena e recomendo! Comprarei outras vezes, comida deliciosa e temperadinha!",
     stars: 5,
   },
   {
-    name: "Fernanda L.",
-    text: "Sou vegana e finalmente encontrei opções congeladas gostosas de verdade. Recomendo demais!",
+    name: "Claudio O.",
+    text: "Jiló Marmitas Artesanais é excelente. A comida é muito gostosa e o atendimento é ótimo. Recomendo.",
     stars: 5,
   },
+  // 4º depoimento real (layout atual tem 3 slots) — Luiz decide se inclui:
+  // {
+  //   name: "João D.",
+  //   text: "Muito boa a comida que servem na marmita... me surpreendeu!",
+  //   stars: 5,
+  // },
 ];
 
 const Testimonials = () => {
@@ -39,7 +47,10 @@ const Testimonials = () => {
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm font-sans">
                   {t.name[0]}
                 </div>
-                <p className="font-semibold text-sm font-sans">{t.name}</p>
+                <div>
+                  <p className="font-semibold text-sm font-sans">{t.name}</p>
+                  <p className="text-xs text-muted-foreground font-sans">Avaliação no Google</p>
+                </div>
               </div>
             </div>
           ))}
