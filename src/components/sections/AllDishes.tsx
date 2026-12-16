@@ -28,13 +28,16 @@ const TAG_BADGES: Record<string, { label: string; className: string }> = {
   "novo": { label: "Novo", className: "bg-[#d4a017] text-[#1e3a1e]" },
 };
 
+// Prioridade fixa do selo (independe da ordem das tags, que o Shopify devolve em ordem alfabética)
+const BADGE_PRIORITY = ["mais-pedido", "vegano", "low-carb", "novo"] as const;
+
 function getBadge(tags: string[]) {
-  for (const tag of tags) {
-    const normalized = tag.toLowerCase().trim();
-    // Also support checking partial matches like "mais pedido" vs "mais-pedido"
-    const matchKey = Object.keys(TAG_BADGES).find(k => normalized.includes(k.replace('-', ' ')));
-    if (TAG_BADGES[normalized] || (matchKey && TAG_BADGES[matchKey])) {
-      return TAG_BADGES[normalized] || TAG_BADGES[matchKey!];
+  const normalizedTags = tags.map((t) => t.toLowerCase().trim());
+  for (const key of BADGE_PRIORITY) {
+    // Também aceita "mais pedido" além de "mais-pedido"
+    const spaced = key.replace("-", " ");
+    if (normalizedTags.some((t) => t === key || t.includes(spaced))) {
+      return TAG_BADGES[key];
     }
   }
   return null;
