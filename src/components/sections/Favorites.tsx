@@ -88,7 +88,8 @@ const Favorites = () => {
               const price = product.node.priceRange.minVariantPrice.amount;
               const tags = product.node.tags || [];
               const isVegan = tags.some((t) => t.toLowerCase() === "vegano");
-              const badge = isVegan ? "🌱 Vegano" : "⭐ Mais pedido";
+              const isMostOrdered = tags.some((t) => t.toLowerCase() === "mais-pedido");
+              const badge = isVegan ? "🌱 Vegano" : isMostOrdered ? "⭐ Mais pedido" : null;
               const badgeClass = isVegan ? "bg-[#2d5016] text-white" : "bg-[#d4a017] text-[#1e3a1e]";
 
               return (
@@ -99,9 +100,11 @@ const Favorites = () => {
                       alt={image?.altText || product.node.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <span className={`absolute top-[12px] left-[12px] text-[11px] font-bold font-sans px-[10px] py-[4px] rounded-[100px] ${badgeClass}`}>
-                      {badge}
-                    </span>
+                    {badge && (
+                      <span className={`absolute top-[12px] left-[12px] text-[11px] font-bold font-sans px-[10px] py-[4px] rounded-[100px] ${badgeClass}`}>
+                        {badge}
+                      </span>
+                    )}
                   </Link>
                   <div className="bg-[#FAF7F2] p-4 flex flex-col flex-1 gap-3">
                     <Link to={`/produto/${product.node.handle}`} className="hover:underline flex-1 block">
