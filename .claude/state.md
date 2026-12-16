@@ -93,6 +93,13 @@
 
 > **EM ANDAMENTO — getnet-callback (13/10):** `/feature-builder` planejando edge `getnet-callback` (cartão: `orderMarkAsPaid` pelo `paymentId`; Pix: criar pedido na Shopify). Pasta `.claude/.work/getnet-callback/`: `code-map-pedidos.md`, `code-map-checkout.md` (explorers concluídos) e `plan.md` (rascunho do desenho + fatos confirmados). Gate respondido (ver `plan.md`). Getnet abriu chamado N2 08253467 (3 dias úteis); dono mandou seguir sem esperar. **Camada de tickets ativa:** `tickets/_map.md` + 01..05; `security.md` (rodada 1: 4 ALTO, mitigações consolidadas no mapa). Dono aprovou (teto R$ 600, recência 30 min, freio 10/h). **Ticket 01 in-progress** com feature-coder no worktree `../jilo-getnet-callback` (branch `feature/getnet-callback`, de origin/main e8ecca9). Migration/deploy só com OK do dono.
 
+## Sessão 2026-12-16 — provas sociais reais (PR #28)
+
+- Removidas as provas sociais falsas: depoimentos inventados (Mariana/Carlos/Fernanda, inclusive o do salmão), nota "4,7" por produto e "+2.400 clientes".
+- Entraram depoimentos reais do Google (Sylvinha B., Thiago M., Claudio O.); números honestos: "5,0 no Google" e 26 pratos.
+- Selo "mais pedido" só aparece em produto com a tag Shopify `mais-pedido`. Selos corrigidos AO VIVO via tag no Shopify (2026-12-16): Tilápia Grelhada, Estrogonofe de Frango, Feijoada, Panqueca de Frango e Calabresa, Lasanha Bolonhesa. R102.
+- Publicação e conferência no ar: ver resultado ao fim da sessão (não verificado neste registro).
+
 ## Sessão 2026-11-06 — alelo-cielo-fix: Status 0/002 vira erro, códigos Cielo, cron do reconcile (FECHADA 07/11 02:40Z)
 
 - **Diagnóstico:** logs do Supabase + portais (Chrome, login do Luiz). Venda de 04/11 (`4a7ed529…`, R$ 63,45) "Não Finalizada" na Cielo, R$ 0,00 capturado, único evento `002` Credenciais Invalidas → **ninguém foi cobrado**; na Alelo os 7 produtos ATIVOS em "Cielo, Captura Digital Cielo" (2 habilitações, 29/10 e 03/11). O bloqueio é da **Cielo** (voucher Alelo não ligado no MerchantId `a415c99c…` da API) — ticket 2629500009564 segue aberto.
