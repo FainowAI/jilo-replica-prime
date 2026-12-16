@@ -1,5 +1,7 @@
 # Estado do projeto Jilo
 
+> **2026-12-16 — Selo do card:** prioridade fixa mais-pedido > vegano > low-carb > novo em `AllDishes.tsx` e `FullMenu.tsx` (antes pegava a 1ª tag em ordem alfabética: Tilápia mostrava Low Carb). Verificado: tsc e build ok; produção a conferir após publicar.
+
 > **EM ANDAMENTO — Telefone obrigatório no endereço de entrega (2026-12-03, branch `feature/telefone-entrega-cliente`, NÃO publicado):**
 > - **Motivo:** pedido/romaneio saía sem telefone. Confirmado nos pedidos: canal "Lovable" (site) todos com `phone`/`shipping_address.phone` nulos mesmo com endereço completo; só os Draft Orders manuais tinham telefone (digitado à mão). Causa no código: `addresses` não tinha coluna de telefone, `AddressFormDialog` não pedia, e todos os builders mandavam `phone: null`. O produto é `requiresShipping:false` (Path B), então a Shopify nem coleta telefone no checkout — ajuste de "telefone obrigatório" no checkout da Shopify é inócuo.
 > - **Achado que corrige o R48.2:** o romaneio #1071 (canal Lovable, Getnet) mostra `shipping_address` **no Admin da Shopify** — ou seja, hoje o endereço do cart (`setCartDeliveryAddress`/`cartDeliveryAddressesAdd`) **está** populando o pedido nativo, apesar de o R48.2 (30/06) dizer que a Shopify ignora. Por isso o telefone adicionado em `setCartDeliveryAddress` chega ao romaneio.

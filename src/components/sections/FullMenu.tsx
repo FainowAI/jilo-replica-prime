@@ -30,10 +30,13 @@ const TAG_BADGES: Record<string, { label: string; className: string }> = {
     "novo": { label: "Novo", className: "bg-accent text-accent-foreground" },
 };
 
+// Prioridade fixa do selo (independe da ordem das tags, que o Shopify devolve em ordem alfabética)
+const BADGE_PRIORITY = ["mais-pedido", "vegano", "low-carb", "novo"] as const;
+
 function getBadge(tags: string[]) {
-    for (const tag of tags) {
-        const normalized = tag.toLowerCase().trim();
-        if (TAG_BADGES[normalized]) return TAG_BADGES[normalized];
+    const normalizedTags = tags.map((t) => t.toLowerCase().trim());
+    for (const key of BADGE_PRIORITY) {
+        if (normalizedTags.includes(key)) return TAG_BADGES[key];
     }
     return null;
 }
