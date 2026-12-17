@@ -1,5 +1,7 @@
 # Estado do projeto Jilo
 
+> **EM ANDAMENTO — Informação nutricional nas páginas de produto (2026-12-17, branch `info-nutricional-produto`, NÃO publicado):** faixa de macros + card "Informação nutricional" em `Product.tsx`; dados em metafields Shopify (`custom.proteina_g/carboidrato_g/gordura_g/energia_kcal`); aguardando publish Lovable. R103. Build e Vitest 91/91 ok.
+
 > **2026-12-16 — Selo do card:** prioridade fixa mais-pedido > vegano > low-carb > novo em `AllDishes.tsx` e `FullMenu.tsx` (antes pegava a 1ª tag em ordem alfabética: Tilápia mostrava Low Carb). Verificado: tsc e build ok; produção a conferir após publicar.
 
 > **EM ANDAMENTO — Telefone obrigatório no endereço de entrega (2026-12-03, branch `feature/telefone-entrega-cliente`, NÃO publicado):**

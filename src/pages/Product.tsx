@@ -59,6 +59,9 @@ const getIngredientText = (productType: string) => {
   return typeMap[productType] || "Feito com ingredientes frescos e selecionados artesanalmente pela DaJu.";
 };
 
+// Formata número vindo do Shopify ("46.8") em pt-BR ("46,8"); 1 casa decimal.
+const fmtMacro = (n: number): string => n.toFixed(1).replace('.', ',');
+
 const getMetafield = (metafields: any[] | null | undefined, key: string): string | null => {
   if (!metafields) return null;
   const field = metafields.find((m: any) => m?.key === key);
@@ -155,6 +158,23 @@ export default function Product() {
   const metaPreparo = getMetafield(metafields, 'modo_preparo');
   const metaPeso = getMetafield(metafields, 'peso');
   const metaConservacao = getMetafield(metafields, 'conservacao');
+  const metaProteinaG = getMetafield(metafields, 'proteina_g');
+  const metaCarboidratoG = getMetafield(metafields, 'carboidrato_g');
+  const metaGorduraG = getMetafield(metafields, 'gordura_g');
+  const metaEnergiaKcal = getMetafield(metafields, 'energia_kcal');
+
+  // Informação nutricional (por marmita de 300g). Só exibe se os macros existirem.
+  const nProteina = metaProteinaG != null ? parseFloat(metaProteinaG) : NaN;
+  const nCarbo = metaCarboidratoG != null ? parseFloat(metaCarboidratoG) : NaN;
+  const nGordura = metaGorduraG != null ? parseFloat(metaGorduraG) : NaN;
+  const nKcal = metaEnergiaKcal != null ? parseFloat(metaEnergiaKcal) : NaN;
+  const hasMacros = !Number.isNaN(nProteina) && !Number.isNaN(nKcal);
+  const nutriRows = hasMacros ? [
+    { label: 'Proteínas', per100: `${fmtMacro(nProteina / 3)} g`, per300: `${fmtMacro(nProteina)} g` },
+    { label: 'Carboidratos', per100: Number.isNaN(nCarbo) ? '—' : `${fmtMacro(nCarbo / 3)} g`, per300: Number.isNaN(nCarbo) ? '—' : `${fmtMacro(nCarbo)} g` },
+    { label: 'Gorduras totais', per100: Number.isNaN(nGordura) ? '—' : `${fmtMacro(nGordura / 3)} g`, per300: Number.isNaN(nGordura) ? '—' : `${fmtMacro(nGordura)} g` },
+    { label: 'Valor energético', per100: `${Math.round(nKcal / 3)} kcal`, per300: `${Math.round(nKcal)} kcal` },
+  ] : [];
 
   const handleAddToCart = async () => {
     if (!selectedVariant) {
@@ -332,6 +352,38 @@ export default function Product() {
               <PixCallout variant="card" originalCents={Math.round(parseFloat(price) * 100)} className="mt-3" />
             </div>
 
+            {/* Faixa de macros (informação nutricional) */}
+            {hasMacros && (
+              <div className="bg-white border-[1.5px] border-[#e8e8e4] rounded-[20px] p-[20px] mb-[24px] shadow-[0px_2px_12px_0px_rgba(0,0,0,0.02)]">
+                <div className="flex items-center justify-between gap-[8px] mb-[14px]">
+                  <h2 className="text-[13px] font-bold text-[#1a1a1a] font-sans">Informação nutricional</h2>
+                  <span className="text-[11px] text-[#6b6b6b] bg-[#f0efeb] rounded-full px-[10px] py-[4px] font-sans whitespace-nowrap">porção: 1 marmita · 300g</span>
+                </div>
+                <div className="grid grid-cols-4 gap-[8px]">
+                  <div className="rounded-[12px] border border-[#cfe4d4] bg-[#eef5ef] py-[12px] px-[4px] text-center">
+                    <div className="text-[20px] font-bold text-[#256a3a] font-sans leading-[22px]">{fmtMacro(nProteina)}g</div>
+                    <div className="text-[11px] font-semibold text-[#256a3a] font-sans mt-[4px]">Proteína</div>
+                  </div>
+                  <div className="rounded-[12px] border border-[#e8e8e4] bg-[#faf7f2] py-[12px] px-[4px] text-center">
+                    <div className="text-[20px] font-bold text-[#1a1a1a] font-sans leading-[22px]">{Math.round(nKcal)}</div>
+                    <div className="text-[11px] text-[#6b6b6b] font-sans mt-[4px]">kcal · Energia</div>
+                  </div>
+                  {!Number.isNaN(nCarbo) && (
+                    <div className="rounded-[12px] border border-[#e8e8e4] bg-[#faf7f2] py-[12px] px-[4px] text-center">
+                      <div className="text-[20px] font-bold text-[#1a1a1a] font-sans leading-[22px]">{fmtMacro(nCarbo)}g</div>
+                      <div className="text-[11px] text-[#6b6b6b] font-sans mt-[4px]">Carb.</div>
+                    </div>
+                  )}
+                  {!Number.isNaN(nGordura) && (
+                    <div className="rounded-[12px] border border-[#e8e8e4] bg-[#faf7f2] py-[12px] px-[4px] text-center">
+                      <div className="text-[20px] font-bold text-[#1a1a1a] font-sans leading-[22px]">{fmtMacro(nGordura)}g</div>
+                      <div className="text-[11px] text-[#6b6b6b] font-sans mt-[4px]">Gordura</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Quantity and Actions row */}
             <div className="flex flex-col sm:flex-row gap-[16px] mb-[40px]">
               <div className="flex items-center justify-between border-[1.5px] border-[#e8e8e4] bg-white rounded-[16px] w-full sm:w-[140px] h-[56px] px-[8px]">
@@ -468,6 +520,39 @@ export default function Product() {
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
+
+              {hasMacros && (
+                <Accordion type="single" collapsible className="w-full bg-white border-[1.5px] border-[#e8e8e4] rounded-[16px] px-[24px] shadow-[0px_2px_12px_0px_rgba(0,0,0,0.02)]">
+                  <AccordionItem value="nutricional" className="border-none">
+                    <AccordionTrigger className="text-[#1A1A1A] font-bold font-sans text-[15px] hover:no-underline py-[20px] gap-2">
+                      📊 Informação nutricional
+                    </AccordionTrigger>
+                    <AccordionContent className="text-[#6b6b6b] text-[15px] font-sans leading-[24px] pb-[24px]">
+                      <table className="w-full text-[14px] font-sans">
+                        <thead>
+                          <tr className="border-b border-[#e8e8e4] text-[#1a1a1a]">
+                            <th className="text-left font-bold py-[8px]">Por marmita (300g)</th>
+                            <th className="text-right font-bold py-[8px]">100g</th>
+                            <th className="text-right font-bold py-[8px]">Porção 300g</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {nutriRows.map((row) => (
+                            <tr key={row.label} className="border-b border-[#e8e8e4]/60 last:border-none">
+                              <td className="py-[8px] text-[#1a1a1a]">{row.label}</td>
+                              <td className="py-[8px] text-right">{row.per100}</td>
+                              <td className="py-[8px] text-right font-medium text-[#1a1a1a]">{row.per300}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="text-[12px] text-[#9a9a95] mt-[12px] leading-[18px]">
+                        Valores médios por marmita de 300g, conforme etiqueta. A proteína considera a refeição completa, com os acompanhamentos.
+                      </p>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              )}
 
               <Accordion type="single" collapsible className="w-full bg-white border-[1.5px] border-[#e8e8e4] rounded-[16px] px-[24px] shadow-[0px_2px_12px_0px_rgba(0,0,0,0.02)]">
                 <AccordionItem value="alergicos" className="border-none">

@@ -59,7 +59,7 @@ Nenhuma. Produtos são gerenciados 100% pelo Shopify.
 
 11. **Collection page**: Usa mapeamento fixo de slug para productType em `CATEGORIES`. Carrega 50 produtos e filtra por type no frontend.
 
-12. **Metafields dinâmicos na página de produto**: A query `PRODUCT_BY_HANDLE_QUERY` busca 7 metafields customizados do Shopify (custom.proteina, custom.base, custom.guarnicao, custom.alergicos, custom.modo_preparo, custom.peso, custom.conservacao). Esses dados populam a seção "O que tem na sua marmita" (ProductComposition) e os Accordions (Ingredientes, Alérgicos, Modo de preparo) na página de detalhe.
+12. **Metafields dinâmicos na página de produto**: A query `PRODUCT_BY_HANDLE_QUERY` busca 11 metafields customizados do Shopify (custom.proteina, custom.base, custom.guarnicao, custom.alergicos, custom.modo_preparo, custom.peso, custom.conservacao, e os macros custom.proteina_g, custom.carboidrato_g, custom.gordura_g, custom.energia_kcal). Esses dados populam a seção "O que tem na sua marmita" (ProductComposition) e os Accordions (Ingredientes, Alérgicos, Modo de preparo) na página de detalhe. Os 4 macros (por marmita de 300g) alimentam a faixa de macros abaixo do preço e o Accordion "Informação nutricional" em `Product.tsx`; a coluna "100g" é derivada (÷3) em render (R103).
 
 13. **Fallback por productType**: Se um produto NÃO tem metafields preenchidos, o sistema usa os dados hardcoded em `INGREDIENT_DATA` e `DEFAULT_DATA` dentro de `ProductComposition.tsx`, mapeados por productType. A função `getIngredientText()` em `Product.tsx` também serve como fallback para o Accordion de ingredientes.
 

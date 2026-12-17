@@ -209,3 +209,7 @@
 ## Prova social — 2026-12-16
 
 - **R102.** Prova social no site só pode ser real e verificável: é proibido depoimento, nota, contador de clientes ou selo inventado. Depoimentos vêm de avaliações reais (Google/Instagram); a nota exibida é a do Google; o selo "mais pedido" só aparece em produto com a tag Shopify `mais-pedido`.
+
+## Informação nutricional na página de produto — 2026-12-17
+
+- **R103.** A página de produto exibe informação nutricional por marmita de 300g em dois lugares: (1) faixa de macros logo abaixo do bloco de preço/Pix (proteína em destaque verde, energia, carboidrato, gordura) e (2) acordeão "📊 Informação nutricional" depois de "Ingredientes", com tabela "Por marmita (300g) | 100g | Porção 300g". Os dados vêm dos metafields Shopify `custom.proteina_g`, `custom.carboidrato_g`, `custom.gordura_g` (decimais, ponto) e `custom.energia_kcal` (inteiro), copiados das etiquetas; nada é inventado no front. A coluna "100g" é **derivada em render** (valor de 300g ÷ 3; 1 casa decimal com vírgula, kcal arredondado). A proteína considera a refeição completa, com os acompanhamentos. Sem `proteina_g` e `energia_kcal` nada é exibido. Buscados só na `PRODUCT_BY_HANDLE_QUERY` (R12 do fluxo de catálogo).
