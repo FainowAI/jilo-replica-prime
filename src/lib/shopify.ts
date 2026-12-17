@@ -211,7 +211,11 @@ export const PRODUCT_BY_HANDLE_QUERY = `
         { namespace: "custom", key: "alergicos" },
         { namespace: "custom", key: "modo_preparo" },
         { namespace: "custom", key: "peso" },
-        { namespace: "custom", key: "conservacao" }
+        { namespace: "custom", key: "conservacao" },
+        { namespace: "custom", key: "proteina_g" },
+        { namespace: "custom", key: "carboidrato_g" },
+        { namespace: "custom", key: "gordura_g" },
+        { namespace: "custom", key: "energia_kcal" }
       ]) {
         namespace
         key
