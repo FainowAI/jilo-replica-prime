@@ -148,14 +148,14 @@ Nenhuma. O carrinho é Zustand + Shopify Cart API.
 
 ### CartDrawer (mini-cart)
 1. Clique no ícone de carrinho no Header → abre Sheet lateral
-2. Mostra barra de frete grátis (progresso até R$150)
+2. Topo (acima dos itens): `<FreeShippingProgress variant="drawer" />` — aviso em destaque "Faltam N marmitas pro frete sair de graça" + barra de progresso (UX pura; usa `SHIPPING_FREE_THRESHOLD`, R34, sem alterar regra). Abaixo, a linha discreta de frete existente
 3. Lista de itens com +/- quantidade e remover
 4. Resumo: Subtotal (bruto) → linha(s) de desconto de kit (`cartDiscountAllocations`) → frete → **"Total estimado" = subtotal − desconto de kit**. Espelha o cálculo do `/carrinho` (`subtotal − kitDiscountTotal`); o drawer NÃO inclui frete no total (mostrado à parte como "Grátis"/"Calculado no carrinho"). O valor do botão "Finalizar Compra" usa o mesmo total com desconto.
 5. Botão "Finalizar Compra" → navega para `/carrinho`
 
 ### Página /carrinho
 1. Breadcrumb: Página Inicial > Meu Carrinho
-2. Barra de frete grátis com progresso
+2. Topo da coluna de itens: `<FreeShippingProgress variant="page" />` (mesmo componente do drawer; "Faltam N marmitas…" → "Frete grátis liberado"); não altera regra. Mensagens do `ShippingMethodSelector` permanecem
 3. Tabela de itens: imagem, nome, tipo, descrição, preço unitário, seletor de quantidade, remover, subtotal por item
 4. Campo de cupom (BEMVINDO10 → R$10 off)
 5. Coluna lateral (sticky): DeliveryAddressSelector (seleção de endereço cadastrado), BenefitsSummary, ShippingMethodSelector (cotação frete), breakdown de preços (subtotal, descontos Shopify, cupom, frete), total, PaymentMethodSelector (cartão, PayPal, PIX), botão "Ir para o Checkout" (desabilitado se área não atendida), trust badges
