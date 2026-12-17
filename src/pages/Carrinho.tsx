@@ -20,6 +20,7 @@ import { type CepValidationResult } from "@/lib/cepValidator";
 import AuthDialog from "@/components/AuthDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import ShippingMethodSelector from "@/components/ShippingMethodSelector";
+import { FreeShippingProgress } from "@/components/FreeShippingProgress";
 import { isFreeShipping, getDeliveryMethod, isShippingVariant, SHIPPING_FREE_THRESHOLD, LALAMOVE_METHOD_LABEL } from "@/config/shipping";
 import { isValidKitQuantity } from "@/config/kitQuantity";
 import { computePixTotals, getPixCouponForCart, isPixCoupon } from "@/config/pixCoupons";
@@ -424,6 +425,12 @@ const Carrinho = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Left Column — Cart Items */}
           <div className="flex-1">
+            <FreeShippingProgress
+              variant="page"
+              totalNonShippingItems={totalNonShippingItems}
+              className="mb-4"
+            />
+
             {/* Cart Items Table */}
             <div className="bg-white rounded-2xl border border-[#e8e8e4] overflow-hidden mb-6">
               {/* Table Header */}

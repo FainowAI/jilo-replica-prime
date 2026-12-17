@@ -5,6 +5,7 @@ import { ShoppingCart, Minus, Plus, Trash2, Loader2, ArrowLeft, Truck } from "lu
 import { useCartStore } from "@/stores/cartStore";
 import PixCallout from "@/components/PixCallout";
 import KitQuantityNotice from "@/components/KitQuantityNotice";
+import { FreeShippingProgress } from "@/components/FreeShippingProgress";
 import { isFreeShipping, SHIPPING_FREE_THRESHOLD, DELIVERY_PROMISE_LABEL } from "@/config/shipping";
 import { useNonShippingTotalItems, useVisibleCartItems } from "@/hooks/useNonShippingTotalItems";
 import { analytics } from "@/analytics/events";
@@ -97,6 +98,11 @@ export const CartDrawer = () => {
           </div>
         ) : (
           <>
+            {/* Progresso até o frete grátis (topo) */}
+            <div className="bg-[#faf7f2] px-5 pt-3">
+              <FreeShippingProgress variant="drawer" totalNonShippingItems={totalNonShippingItems} />
+            </div>
+
             {/* Free Shipping */}
             <div className="bg-[#faf7f2] px-5 pt-3 pb-4">
               <div className="flex items-center gap-2 px-4 py-2 bg-[#1e3a1e]/5 rounded-lg mb-3">
