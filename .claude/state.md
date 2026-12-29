@@ -1,11 +1,12 @@
 # Estado do projeto Jilo
 
-> **EM ANDAMENTO — PIX, frete e endereço de entrega (2026-12-29, branch `fix/pix-frete-endereco`, NÃO publicado):**
-> - **Endereço de entrega (R107):** causa achada nos logs da edge em 29/12: `orderUpdate userErrors [["shippingAddress","phone"]]` nos pedidos #1094 e #1095. A Shopify exige telefone e o código não mandava. SQL em produção: `orders.shipping_address` está preenchido nos pedidos conferidos (#1088 a #1095); só o Admin da Shopify ficou sem. Corrigido em `shopify-webhook-receiver` + `_shared/phone.ts`. **Falta deploy da edge** (precisa de ok do Luiz) e conferir no próximo pedido pago.
-> - **PIX que cai (R105) e valor do frete (R106):** no front, Vitest 132/132, tsc e build ok; auditoria independente sem achado crítico (corrigidos toque duplo e PIX marcado sem cupom). Falta prévia e publicar.
-> - **Achado antigo da auditoria, não corrigido:** `resolveShippingAddress` busca o endereço só pelo `selected_address_id` (vem do carrinho), sem conferir se é do comprador. Exige adivinhar um UUID; ao corrigir, não derrubar quem paga com e-mail diferente do login.
-> - **Texto:** `PixCallout` não manda mais digitar PIX5.
-> - **Pendente, precisa de decisão:** variant de frete única (ver `fluxo-uber-direct.md`), app para múltiplo de 7 e para PIX5 no cartão, cupons sem limite, repo público.
+> **2026-12-29 — PIX, frete e endereço de entrega (R105–R107), PUBLICADO (PR #35, bundle `index-DY7M0ehF.js`; edge `shopify-webhook-receiver` implantada pelo painel do Supabase às 19:57):**
+> - **Conferido em produção (29/12, 7 un.):** PIX aplica o PIX5 (R$ 133,89 → R$ 127,20), continua depois de recarregar e sai ao trocar para cartão. Na prévia: aba nova limpa o PIX, remover cupom desmarca o PIX, texto novo do `PixCallout`. Vitest 132/132.
+> - **Edge:** arquivos publicados idênticos à `main` (`index.ts` + `_shared/phone.ts`), "Verify JWT" segue desligado, inicia e devolve 401 a chamada sem assinatura.
+> - **NÃO verificado:** endereço de entrega com telefone num pedido pago (conferir no primeiro depois do #1095); frete pago e clique final com cliente logado (só teste automatizado).
+> - **Causa do endereço vazio:** log da edge em 29/12, `orderUpdate userErrors [["shippingAddress","phone"]]` no #1094 e #1095. `orders.shipping_address` está preenchido nos conferidos (#1088 a #1095).
+> - **Próximo passo (30/12, decisão do Luiz):** apps gratuitos (Tillward para múltiplo de 7; CB Hide Payment Methods para PIX5 no cartão), cupons a desligar (TESTES ALELO e AQUARIUSRESORT sem uso; JOAO usado no #1054), pedir à Fainow o repo privado (há e-mail de cliente nas docs), cancelar #1085 (sem reabastecer) e #1090 (com reabastecer) no admin.
+> - **Dívidas técnicas:** variant de frete única (`fluxo-uber-direct.md`); `resolveShippingAddress` busca só pelo `selected_address_id`, sem conferir o dono (exige adivinhar um UUID; ao corrigir, não derrubar quem paga com e-mail diferente do login); avisos antigos do Lovable: `react-router-dom` 6.30.1 com vulnerabilidades conhecidas, função `handle_new_user` (gravidade "aviso") e senha vazada não verificada.
 
 > **2026-12-29 — Carrinho segue o estoque da Shopify (R104), PUBLICADO (PR #32, bundle `index-ByvHow5h.js`):**
 > - **Motivo:** #1044, #1068, #1091, #1094 e #1095 saíram fora da regra; a Shopify recusava item sem estoque só com `warnings` e o front contava mesmo assim.
