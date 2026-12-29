@@ -117,7 +117,8 @@ const Favorites = () => {
                         R$ {formatPrice(price)}
                       </p>
                       <button
-                        disabled={isLoading}
+                        disabled={isLoading || !product.node.variants.edges[0]?.node.availableForSale}
+                        title={!product.node.variants.edges[0]?.node.availableForSale ? "Esgotado" : undefined}
                         onClick={(e) => { e.preventDefault(); handleAdd(product); }}
                         className="w-[36px] h-[36px] rounded-[18px] bg-[#1e3a1e] text-white flex items-center justify-center shadow-[0px_2px_8px_0px_rgba(30,58,30,0.3)] hover:bg-[#1e3a1e]/90 transition-colors disabled:opacity-50"
                       >

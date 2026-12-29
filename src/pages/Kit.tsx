@@ -53,7 +53,10 @@ export default function Kit() {
     enabled: !!slug && !!meta,
   });
 
-  const products: ShopifyProduct[] = collectionData?.products?.edges || [];
+  // Só entram pratos com estoque: antes o esgotado era pulado DEPOIS da divisão e o kit saía com menos de 7.
+  const products: ShopifyProduct[] = (collectionData?.products?.edges || []).filter(
+    (p: ShopifyProduct) => p.node.variants.edges[0]?.node.availableForSale
+  );
   const kitSize = KIT_SIZES[selectedSize];
 
   // Estimated price calculation

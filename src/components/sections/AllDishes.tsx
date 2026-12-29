@@ -298,13 +298,15 @@ const AllDishes = () => {
 
                         {/* Add Button */}
                         <button
-                          disabled={isLoading}
+                          disabled={isLoading || !product.node.variants.edges[0]?.node.availableForSale}
                           onClick={(e) => { e.preventDefault(); handleAdd(product); }}
                           className="w-full h-[38px] rounded-[10px] bg-[#1e3a1e] text-white flex items-center justify-center gap-[8px] hover:bg-[#1e3a1e]/90 transition-colors disabled:opacity-50 font-sans font-bold text-[12px] tracking-[0.72px]"
                           aria-label="Adicionar ao carrinho"
                         >
                           {isLoading ? (
                             <Loader2 className="h-[13px] w-[13px] animate-spin" />
+                          ) : !product.node.variants.edges[0]?.node.availableForSale ? (
+                            <span>ESGOTADO</span>
                           ) : (
                             <>
                               <PlusIcon />

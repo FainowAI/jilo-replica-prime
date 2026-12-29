@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2, Loader2, Truck, ChevronRight, ShieldCheck, Snowflake, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { useCartStore } from "@/stores/cartStore";
-import { storefrontApiRequest, PRODUCTS_QUERY, excludeInternalShipping, setCartAttributes, setCartDeliveryAddress, setCartBuyerIdentity, appendReturnToCheckoutUrl, type ShopifyProduct } from "@/lib/shopify";
+import { storefrontApiRequest, PRODUCTS_QUERY, excludeInternalShipping, setCartAttributes, setCartDeliveryAddress, setCartBuyerIdentity, appendReturnToCheckoutUrl, fetchCartFull, type ShopifyProduct } from "@/lib/shopify";
+import { countServerMarmitas, type ServerCartLine } from "@/lib/cartReconcile";
 import { useAddresses } from "@/hooks/useAddresses";
 import { useProfile } from "@/hooks/useProfile";
 import { SITE_URL } from "@/config/site";
@@ -241,6 +242,30 @@ const Carrinho = () => {
 
   const vrCheckoutInput = buildVrCheckoutInput();
 
+  // R104: última conferência antes de cobrar. Relê o carrinho NA SHOPIFY e só libera se a
+  // quantidade e o frete de lá obedecem à regra. Falha fechado: sem resposta, não libera.
+  const verifyCartWithShopify = useCallback(async (): Promise<boolean> => {
+    const cartId = useCartStore.getState().cartId;
+    if (!cartId) return false;
+    try {
+      const cart = await fetchCartFull(cartId);
+      if (!cart) throw new Error("carrinho não encontrado");
+      const lines: ServerCartLine[] = cart.lines.edges.map((e: { node: ServerCartLine }) => e.node);
+      const realCount = countServerMarmitas(lines);
+      const hasShippingLine = lines.some((l) => isShippingVariant(l.merchandise.id) && l.quantity > 0);
+      const freightOk = isFreeShipping(realCount) ? !hasShippingLine : hasShippingLine;
+      if (realCount > 0 && realCount === totalNonShippingItems && isValidKitQuantity(realCount) && freightOk) {
+        return true;
+      }
+      await refreshCartDetails();
+      toast.error("Seu carrinho foi atualizado. Confira os pratos, a quantidade e o frete antes de finalizar.");
+    } catch (err) {
+      console.error("[Carrinho] conferência final do carrinho falhou:", err);
+      toast.error("Não foi possível conferir seu carrinho. Tente novamente.");
+    }
+    return false;
+  }, [totalNonShippingItems, refreshCartDetails]);
+
   // Prepara o cart (atributos, endereço, buyerIdentity) e devolve o checkoutUrl FRESCO.
   // Tudo fail-silent (R26). buyerIdentity amarra o pedido ao customer do login (R81);
   // o refresh vem por último porque a Shopify assina o checkoutUrl com o estado do cart (R80).
@@ -285,6 +310,8 @@ const Carrinho = () => {
       setAuthDialogOpen(true);
       return;
     }
+    // VR/Alelo abrem um diálogo na própria página: confere antes.
+    if ((paymentMethod === "vr" || paymentMethod === "alelo") && !(await verifyCartWithShopify())) return;
     if (paymentMethod === "vr") {
       analytics.checkoutIniciado({
         itens: totalNonShippingItems,
@@ -305,8 +332,9 @@ const Carrinho = () => {
       setAleloDialogOpen(true);
       return;
     }
-    const checkoutUrl = await prepareCartForCheckout();
-    if (checkoutUrl) {
+    // Em paralelo para não somar espera: window.open tardio é barrado pelo Safari.
+    const [cartOk, checkoutUrl] = await Promise.all([verifyCartWithShopify(), prepareCartForCheckout()]);
+    if (cartOk && checkoutUrl) {
       analytics.checkoutIniciado({
         itens: totalNonShippingItems,
         frete: free ? "gratis" : "pago",
@@ -320,22 +348,23 @@ const Carrinho = () => {
   useEffect(() => {
     if (user && pendingCheckout) {
       setPendingCheckout(false);
-      if (paymentMethod === "vr") {
-        setVrDialogOpen(true);
-        return;
-      }
-      if (paymentMethod === "alelo") {
-        setAleloDialogOpen(true);
-        return;
-      }
       (async () => {
+        if (!(await verifyCartWithShopify())) return;
+        if (paymentMethod === "vr") {
+          setVrDialogOpen(true);
+          return;
+        }
+        if (paymentMethod === "alelo") {
+          setAleloDialogOpen(true);
+          return;
+        }
         const checkoutUrl = await prepareCartForCheckout();
         if (checkoutUrl) {
           window.open(appendReturnToCheckoutUrl(checkoutUrl), "_blank");
         }
       })();
     }
-  }, [user, pendingCheckout, prepareCartForCheckout, paymentMethod]);
+  }, [user, pendingCheckout, prepareCartForCheckout, paymentMethod, verifyCartWithShopify]);
 
   const handleAddSuggestion = async (product: ShopifyProduct) => {
     const variant = product.node.variants.edges[0]?.node;
@@ -872,10 +901,10 @@ const Carrinho = () => {
                       {/* Add Button */}
                       <button
                         onClick={() => handleAddSuggestion(product)}
-                        disabled={isLoading}
+                        disabled={isLoading || !variant.availableForSale}
                         className="w-full py-2.5 bg-[#1e3a1e] text-white rounded-xl text-xs font-bold font-sans hover:bg-[#1e3a1e]/90 transition-colors disabled:opacity-50"
                       >
-                        + ADICIONAR
+                        {variant.availableForSale ? "+ ADICIONAR" : "ESGOTADO"}
                       </button>
                     </div>
                   </div>

@@ -15,6 +15,8 @@ import {
 import { isShippingVariant, SHIPPING_FREE_THRESHOLD } from '@/config/shipping';
 import { PIX_COUPON_CODES } from '@/config/pixCoupons';
 import { analytics } from '@/analytics/events';
+import { toast } from 'sonner';
+import { reconcileCartItems, describeAdjustment } from '@/lib/cartReconcile';
 
 export interface CartItem {
   lineId: string | null;
@@ -56,6 +58,10 @@ interface CartStore {
   refreshCartDetails: () => Promise<void>;
 }
 
+// R104: conta alterações de linha. Se o carrinho mudou enquanto a consulta estava em voo,
+// a resposta é velha e NÃO pode sobrescrever os itens locais.
+let cartMutationSeq = 0;
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
@@ -71,6 +77,7 @@ export const useCartStore = create<CartStore>()(
       shopifyHasShippingLine: false,
 
       addItem: async (item) => {
+        cartMutationSeq++;
         const { items, cartId, clearCart } = get();
         const existingItem = items.find(i => i.variantId === item.variantId);
 
@@ -233,6 +240,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       updateQuantity: async (variantId, quantity) => {
+        cartMutationSeq++;
         if (quantity <= 0) { await get().removeItem(variantId); return; }
         const { items, cartId, clearCart } = get();
         const item = items.find(i => i.variantId === variantId);
@@ -248,6 +256,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       removeItem: async (variantId) => {
+        cartMutationSeq++;
         const { items, cartId, clearCart } = get();
         const item = items.find(i => i.variantId === variantId);
         if (!item?.lineId || !cartId) return;
@@ -352,9 +361,25 @@ export const useCartStore = create<CartStore>()(
       refreshCartDetails: async () => {
         const { cartId } = get();
         if (!cartId) return;
+        const seqAtStart = cartMutationSeq;
+        const itemsAtStart = get().items;
         try {
           const cart = await fetchCartFull(cartId);
           if (!cart) return;
+
+          // R104: alinha os itens locais ao que a Shopify realmente aceitou (estoque).
+          if (
+            seqAtStart === cartMutationSeq &&
+            itemsAtStart === get().items &&
+            get().cartId === cartId
+          ) {
+            const { items: reconciled, adjustments } = reconcileCartItems(
+              itemsAtStart,
+              cart.lines.edges.map((edge) => edge.node)
+            );
+            if (reconciled !== itemsAtStart) set({ items: reconciled });
+            adjustments.forEach((adj) => toast.warning(describeAdjustment(adj)));
+          }
 
           // Allocations de nível cart — manter SOMENTE automáticas (sem `code`).
           // Descontos por código (PIX3/PIX5 classe ORDER, cupons manuais) NÃO entram
