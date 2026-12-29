@@ -2,7 +2,8 @@
 
 > **EM ANDAMENTO — PIX, frete e endereço de entrega (2026-12-29, branch `fix/pix-frete-endereco`, NÃO publicado):**
 > - **Endereço de entrega (R107):** causa achada nos logs da edge em 29/12: `orderUpdate userErrors [["shippingAddress","phone"]]` nos pedidos #1094 e #1095. A Shopify exige telefone e o código não mandava. SQL em produção: `orders.shipping_address` está preenchido nos pedidos conferidos (#1088 a #1095); só o Admin da Shopify ficou sem. Corrigido em `shopify-webhook-receiver` + `_shared/phone.ts`. **Falta deploy da edge** (precisa de ok do Luiz) e conferir no próximo pedido pago.
-> - **PIX que cai (R105) e valor do frete (R106):** no front, Vitest 127/127, tsc e build ok. Falta prévia e publicar.
+> - **PIX que cai (R105) e valor do frete (R106):** no front, Vitest 132/132, tsc e build ok; auditoria independente sem achado crítico (corrigidos toque duplo e PIX marcado sem cupom). Falta prévia e publicar.
+> - **Achado antigo da auditoria, não corrigido:** `resolveShippingAddress` busca o endereço só pelo `selected_address_id` (vem do carrinho), sem conferir se é do comprador. Exige adivinhar um UUID; ao corrigir, não derrubar quem paga com e-mail diferente do login.
 > - **Texto:** `PixCallout` não manda mais digitar PIX5.
 > - **Pendente, precisa de decisão:** variant de frete única (ver `fluxo-uber-direct.md`), app para múltiplo de 7 e para PIX5 no cartão, cupons sem limite, repo público.
 

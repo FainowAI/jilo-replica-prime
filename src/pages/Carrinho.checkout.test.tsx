@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const h = vi.hoisted(() => ({
   fetchCartFull: vi.fn(), toastError: vi.fn(), toastWarning: vi.fn(), open: vi.fn(),
-  applyCodes: vi.fn(), removeCodes: vi.fn(), syncShippingLine: vi.fn(),
+  applyCodes: vi.fn(), removeCodes: vi.fn(), repairShippingLine: vi.fn(),
   address: { id: "addr1", recipient_name: "Ana Lima", street: "Rua A", number: "1", cep: "12200000", city: "São José dos Campos", state: "SP", phone: "12999999999" },
   quote: null as null | { quote_id: string; fee_cents: number; duration_minutes: number },
 }));
@@ -23,7 +23,7 @@ vi.mock("@/lib/shopify", async (orig) => ({
   setCartDeliveryAddress: vi.fn().mockResolvedValue({ success: true }),
   setCartBuyerIdentity: vi.fn().mockResolvedValue({ success: true }),
 }));
-vi.mock("@/lib/shippingLine", () => ({ syncShippingLine: h.syncShippingLine }));
+vi.mock("@/lib/shippingLine", () => ({ repairShippingLine: h.repairShippingLine }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1", email: "a@b.c" } }) }));
 vi.mock("@/hooks/useAddresses", () => ({ useAddresses: () => ({ data: [h.address] }) }));
 vi.mock("@/hooks/useProfile", () => ({ useProfile: () => ({ data: { phone: null } }) }));
@@ -62,11 +62,11 @@ import { SHIPPING_VARIANT_ID } from "@/config/shipping";
 import { savePaymentMethod } from "@/lib/paymentMethodSession";
 
 const PIX5 = [{ code: "PIX5", applicable: true }];
-const cart = (qty: number, discountCodes: Array<{ code: string; applicable: boolean }> = [], fee?: string) => ({
+const cart = (qty: number, discountCodes: Array<{ code: string; applicable: boolean }> = [], fee?: string, feeQty = 1) => ({
   checkoutUrl: "https://checkout.jilomarmitas.com/x", cost: null, discountAllocations: [], discountCodes,
   lines: { edges: [
     { node: { id: "l1", quantity: qty, merchandise: { id: "v1" }, discountAllocations: [] } },
-    ...(fee ? [{ node: { id: "f1", quantity: 1, merchandise: { id: SHIPPING_VARIANT_ID, price: { amount: fee } }, discountAllocations: [] } }] : []),
+    ...(fee ? [{ node: { id: "f1", quantity: feeQty, merchandise: { id: SHIPPING_VARIANT_ID, price: { amount: fee } }, discountAllocations: [] } }] : []),
   ] },
 });
 const setLocal = (quantity: number) =>
@@ -178,17 +178,38 @@ describe("Carrinho → pagamento (R104)", () => {
     expect(h.applyCodes).not.toHaveBeenCalled();
   });
 
-  it.each([["16.20", true], ["9.90", false]])("R106: cotado 16,20 e frete na Shopify %s → libera: %s", async (fee, ok) => {
+  it.each([["16.20", 1, true], ["9.90", 1, false], ["16.20", 2, false]])("R106: cotado 16,20; Shopify com frete %s × %s → libera: %s", async (fee, qty, ok) => {
     h.quote = { quote_id: "q1", fee_cents: 1620, duration_minutes: 20 };
-    setLocal(6); h.fetchCartFull.mockResolvedValue(cart(6, [], fee as string)); mount();
+    setLocal(6); h.fetchCartFull.mockResolvedValue(cart(6, [], fee as string, qty as number)); mount();
     fireEvent.click(screen.getByText("credit"));
     fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
     if (ok) {
       await waitFor(() => expect(h.open).toHaveBeenCalledTimes(1));
-      expect(h.syncShippingLine).not.toHaveBeenCalled();
+      expect(h.repairShippingLine).not.toHaveBeenCalled();
     } else {
-      await waitFor(() => expect(h.syncShippingLine).toHaveBeenCalledWith(1620));
+      await waitFor(() => expect(h.repairShippingLine).toHaveBeenCalledWith(1620, ["f1"]));
       expect(h.open).not.toHaveBeenCalled();
     }
+  });
+
+  it("R106: toque duplo no botão conserta o frete uma vez só", async () => {
+    h.quote = { quote_id: "q1", fee_cents: 1620, duration_minutes: 20 };
+    h.repairShippingLine.mockImplementation(() => new Promise((r) => setTimeout(r, 50)));
+    setLocal(6); h.fetchCartFull.mockResolvedValue(cart(6, [], "9.90")); mount();
+    fireEvent.click(screen.getByText("credit"));
+    const btn = await screen.findByRole("button", { name: /Ir para o Checkout/ });
+    fireEvent.click(btn); fireEvent.click(btn);
+    await waitFor(() => expect(h.toastError).toHaveBeenCalled());
+    expect(h.repairShippingLine).toHaveBeenCalledTimes(1);
+    expect(h.open).not.toHaveBeenCalled();
+  });
+
+  it("remover o cupom com PIX marcado desmarca o PIX", async () => {
+    setLocal(7); useCartStore.setState({ discountCodes: PIX5 }); savePaymentMethod("pix");
+    h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
+    await screen.findByRole("button", { name: /Ir para o Checkout/ });
+    fireEvent.click(screen.getByText("Remover", { selector: "button.text-xs" }));
+    expect(await screen.findByRole("button", { name: /Escolha como quer pagar/ })).toBeTruthy();
+    expect(sessionStorage.length).toBe(0);
   });
 });

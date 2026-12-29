@@ -1,7 +1,7 @@
-import { SHIPPING_VARIANT_ID } from "@/config/shipping";
+import { SHIPPING_VARIANT_ID, isShippingVariant } from "@/config/shipping";
 import { updateShippingVariantPrice } from "@/lib/uberDirect";
 import { useCartStore } from "@/stores/cartStore";
-import type { ShopifyProduct } from "@/lib/shopify";
+import { removeLineFromShopifyCart, type ShopifyProduct } from "@/lib/shopify";
 
 /** Mock mínimo da variant fantasma: o produto é interno e não vem de query. */
 function buildShippingVariantProduct(feeCents: number): ShopifyProduct {
@@ -39,4 +39,23 @@ export async function syncShippingLine(feeCents: number): Promise<void> {
     quantity: 1,
     selectedOptions: [],
   });
+}
+
+/**
+ * Conserta a linha de frete que está errada NA SHOPIFY (valor de outro cliente ou quantidade
+ * diferente de 1). Tira primeiro as linhas do servidor pelo id real: o `addItem` sozinho
+ * somaria à existente se o estado local estivesse defasado. Lança se não conseguir.
+ */
+export async function repairShippingLine(feeCents: number, serverLineIds: string[]): Promise<void> {
+  const { cartId, items } = useCartStore.getState();
+  if (!cartId) throw new Error("carrinho sem id");
+  for (const lineId of serverLineIds) {
+    const removed = await removeLineFromShopifyCart(cartId, lineId);
+    if (!removed.success) throw new Error("não removeu a linha de frete");
+  }
+  useCartStore.setState({ items: items.filter((i) => !isShippingVariant(i.variantId)) });
+  await syncShippingLine(feeCents);
+  if (!useCartStore.getState().items.some((i) => isShippingVariant(i.variantId))) {
+    throw new Error("linha de frete não voltou ao carrinho");
+  }
 }

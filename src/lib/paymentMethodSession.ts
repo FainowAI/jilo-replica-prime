@@ -31,6 +31,14 @@ export function savePaymentMethod(method: PaymentMethod): void {
   }
 }
 
+export function clearPaymentMethod(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // sem storage não há o que limpar
+  }
+}
+
 /** Escolha a mostrar ao abrir o carrinho. PIX/VR/Alelo só voltam se o desconto ainda está lá. */
 export function restorePaymentMethod(
   discountCodes: Array<{ code: string; applicable: boolean }>

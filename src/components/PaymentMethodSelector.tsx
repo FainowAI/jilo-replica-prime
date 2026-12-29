@@ -3,7 +3,7 @@ import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCartStore } from "@/stores/cartStore";
 import { getPixCouponForCart, isPixCoupon } from "@/config/pixCoupons";
-import { isPixLike, restorePaymentMethod, savePaymentMethod, type PaymentMethod } from "@/lib/paymentMethodSession";
+import { isPixLike, savePaymentMethod, type PaymentMethod } from "@/lib/paymentMethodSession";
 
 export type { PaymentMethod };
 
@@ -15,6 +15,7 @@ const ALELO_ENABLED = import.meta.env.VITE_ALELO_ENABLED === "true";
 
 interface PaymentMethodSelectorProps {
   className?: string;
+  value?: PaymentMethod | null; // quem guarda a escolha é o Carrinho
   baseTotalCents: number;
   pixTotalCents: number;
   totalNonShippingItems: number; // fonte: useNonShippingTotalItems()
@@ -23,14 +24,12 @@ interface PaymentMethodSelectorProps {
 
 const PaymentMethodSelector = ({
   className = "",
+  value: selected = null,
   baseTotalCents,
   pixTotalCents,
   totalNonShippingItems,
   onMethodChange,
 }: PaymentMethodSelectorProps) => {
-  const [selected, setSelected] = useState<PaymentMethod | null>(() =>
-    restorePaymentMethod(useCartStore.getState().discountCodes)
-  );
   const [applying, setApplying] = useState(false);
   const { discountCodes, applyDiscountCode, removeDiscountCode } = useCartStore();
 
@@ -67,7 +66,6 @@ const PaymentMethodSelector = ({
         const couponToApply = activePix.code;
         const result = await applyDiscountCode(couponToApply);
         if (result.success && result.applicable) {
-          setSelected(method);
           toast.success(
             method === "pix"
               ? `PIX selecionado — ${activePix.percent}% de desconto aplicado!`
@@ -90,7 +88,6 @@ const PaymentMethodSelector = ({
         if (discountCodes.some((dc) => isPixCoupon(dc.code))) {
           await removeDiscountCode();
         }
-        setSelected(method);
       }
       savePaymentMethod(method);
       onMethodChange?.(method);
