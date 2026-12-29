@@ -9,39 +9,15 @@ import {
   isFreeShipping,
 } from "@/config/shipping";
 import { useShippingQuote } from "@/hooks/useShippingQuote";
-import { updateShippingVariantPrice, UberQuoteError } from "@/lib/uberDirect";
+import { UberQuoteError } from "@/lib/uberDirect";
+import { syncShippingLine } from "@/lib/shippingLine";
 import { useCartStore } from "@/stores/cartStore";
 import type { CepValidationResult } from "@/lib/cepValidator";
-import type { ShopifyProduct } from "@/lib/shopify";
 
 interface ShippingMethodSelectorProps {
   totalNonShippingItems: number;
   deliveryCheck: CepValidationResult | null;
   onQuoteChange?: (quoteId: string | null, feeCents: number) => void;
-}
-
-/**
- * Mock mínimo da variant fantasma para satisfazer o tipo CartItem.
- * Como o produto é status:draft, não vem de query — montamos aqui.
- */
-function buildShippingVariantProduct(feeCents: number): ShopifyProduct {
-  const priceReais = (feeCents / 100).toFixed(2);
-  return {
-    node: {
-      id: "shipping-product-mock",
-      title: "Frete Uber Direct",
-      description: "Frete cobrado via Uber Direct",
-      handle: "frete-uber-direct",
-      productType: "Shipping",
-      tags: ["__internal_shipping"],
-      priceRange: {
-        minVariantPrice: { amount: priceReais, currencyCode: "BRL" },
-      },
-      images: { edges: [] },
-      variants: { edges: [] },
-      options: [],
-    },
-  };
 }
 
 export default function ShippingMethodSelector({
@@ -51,7 +27,6 @@ export default function ShippingMethodSelector({
 }: ShippingMethodSelectorProps) {
   const isFree = isFreeShipping(totalNonShippingItems);
   const itemsRemaining = SHIPPING_FREE_THRESHOLD - totalNonShippingItems;
-  const addItem = useCartStore((s) => s.addItem);
   const removeItem = useCartStore((s) => s.removeItem);
   const lastSyncedFeeRef = useRef<number | null>(null);
   const [didCleanupOnMount, setDidCleanupOnMount] = useState(false);
@@ -276,21 +251,9 @@ export default function ShippingMethodSelector({
     const sync = async () => {
       syncStarted = true;
       try {
-        await updateShippingVariantPrice(feeToSync);
-
-        // addItem detecta isShippingVariant(variantId) e decide:
-        // - primeira inserção → cria linha nova
-        // - re-inserção → REPLACE atômico (remove + add quantity=1)
-        // Garantia singleton vive no store (R50). A variant fantasma é a MESMA SKU
-        // do Uber — no Lalamove só muda o preço (fixo), nunca um segundo SKU de frete.
-        await addItem({
-          product: buildShippingVariantProduct(feeToSync),
-          variantId: SHIPPING_VARIANT_ID,
-          variantTitle: "Default",
-          price: { amount: (feeToSync / 100).toFixed(2), currencyCode: "BRL" },
-          quantity: 1,
-          selectedOptions: [],
-        });
+        // Preço + REPLACE atômico da linha de frete. A variant é a MESMA SKU do Uber: no
+        // Lalamove só muda o preço (fixo), nunca um segundo SKU de frete (R50).
+        await syncShippingLine(feeToSync);
 
         lastSyncedFeeRef.current = feeToSync;
         // Sync completou — zera contador de cancellations
@@ -331,7 +294,6 @@ export default function ShippingMethodSelector({
     wantsLalamove,
     lalamoveSelected,
     isUberUndeliverable,
-    addItem,
     removeItem,
   ]);
 

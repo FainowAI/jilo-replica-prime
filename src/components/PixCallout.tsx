@@ -19,7 +19,7 @@ const PixCallout = ({ originalCents, className = "", variant = "inline" }: PixCa
           )}
         </p>
         <p className="text-[11px] text-[#9b9b9b] font-sans mt-0.5">
-          Use o código <span className="font-bold">PIX5</span> no checkout para aplicar
+          Escolha PIX no carrinho e o desconto entra sozinho
         </p>
       </div>
     );

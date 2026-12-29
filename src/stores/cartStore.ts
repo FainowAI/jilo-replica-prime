@@ -14,6 +14,7 @@ import {
 } from '@/lib/shopify';
 import { isShippingVariant, SHIPPING_FREE_THRESHOLD } from '@/config/shipping';
 import { PIX_COUPON_CODES } from '@/config/pixCoupons';
+import { isPixLike, loadPaymentMethod } from '@/lib/paymentMethodSession';
 import { analytics } from '@/analytics/events';
 import { toast } from 'sonner';
 import { reconcileCartItems, describeAdjustment } from '@/lib/cartReconcile';
@@ -324,6 +325,8 @@ export const useCartStore = create<CartStore>()(
           PIX_COUPON_CODES.has(dc.code.toUpperCase())
         );
         if (!hasPix) return; // nada de PIX grudento — não mexe
+        // R105: mesma aba, cliente já escolheu PIX/VR/Alelo e só recarregou: o desconto fica.
+        if (isPixLike(loadPaymentMethod())) return;
 
         // Mantém apenas cupons NÃO-PIX (manuais sobrevivem).
         const keep = discountCodes.filter(
