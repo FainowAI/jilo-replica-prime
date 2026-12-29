@@ -1,12 +1,17 @@
 # Estado do projeto Jilo
 
+> **EM ANDAMENTO — PIX, frete e endereço de entrega (2026-12-29, branch `fix/pix-frete-endereco`, NÃO publicado):**
+> - **Endereço de entrega (R107):** causa achada nos logs da edge em 29/12: `orderUpdate userErrors [["shippingAddress","phone"]]` nos pedidos #1094 e #1095. A Shopify exige telefone e o código não mandava. SQL em produção: `orders.shipping_address` está preenchido nos pedidos conferidos (#1088 a #1095); só o Admin da Shopify ficou sem. Corrigido em `shopify-webhook-receiver` + `_shared/phone.ts`. **Falta deploy da edge** (precisa de ok do Luiz) e conferir no próximo pedido pago.
+> - **PIX que cai (R105) e valor do frete (R106):** no front, Vitest 127/127, tsc e build ok. Falta prévia e publicar.
+> - **Texto:** `PixCallout` não manda mais digitar PIX5.
+> - **Pendente, precisa de decisão:** variant de frete única (ver `fluxo-uber-direct.md`), app para múltiplo de 7 e para PIX5 no cartão, cupons sem limite, repo público.
+
 > **2026-12-29 — Carrinho segue o estoque da Shopify (R104), PUBLICADO (PR #32, bundle `index-ByvHow5h.js`):**
 > - **Motivo:** #1044, #1068, #1091, #1094 e #1095 saíram fora da regra; a Shopify recusava item sem estoque só com `warnings` e o front contava mesmo assim.
 > - **Conferido em produção (Chrome e navegador limpo, 29/12):** carrinho antigo com item fantasma cai de 7 para 6, avisa e exige frete; Escondidinho e Picadinho (estoque 0) aparecem como "Esgotado" e travados. Na prévia: 6, 7, 12 e 14 un. e totais de PIX/VR/Alelo/cartão. Vitest 119/119.
 > - **Não verificado:** clique final de pagamento com cliente logado no site real (coberto só por teste automatizado, `Carrinho.checkout.test.tsx`).
 > - **Shopify:** `100teste` desativado; os 26 pratos em ACTIVE (esgotado aparece travado, não precisa mais ir para DRAFT).
-> - **Endereço/telefone:** desde o #1072 (07/12) o pedido do site chega com `shippingAddress` nulo e endereço + telefone em `billingAddress` (digitados no checkout, são de quem paga). `addresses.phone` existe em produção. Causa do `shippingAddress` nulo não investigada. **PENDENTE (pedido do Luiz, 29/12):** separar entrega de cobrança. O endereço de entrega já é escolhido em `/carrinho` (`selected_address_id`); caminho a avaliar: fazê-lo chegar a `shippingAddress` do pedido e, no carrinho, pedir ao cliente que confirme destino e telefone de quem recebe.
-> - **Em aberto:** PIX5 removido no reload (R57); PIX5 pago no cartão; carrinho alterado com checkout aberto (exige Function via app público, plano Basic); preço único da variant de frete.
+> - **Em aberto:** carrinho alterado e PIX5 pago no cartão DENTRO do checkout (exigem app público, plano Basic).
 
 > **EM ANDAMENTO — Informação nutricional nas páginas de produto (2026-12-17, branch `info-nutricional-produto`, NÃO publicado):** faixa de macros + card "Informação nutricional" em `Product.tsx`; dados em metafields Shopify (`custom.proteina_g/carboidrato_g/gordura_g/energia_kcal`); aguardando publish Lovable. R103. Build e Vitest 91/91 ok.
 

@@ -3,17 +3,15 @@ import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCartStore } from "@/stores/cartStore";
 import { getPixCouponForCart, isPixCoupon } from "@/config/pixCoupons";
+import { isPixLike, restorePaymentMethod, savePaymentMethod, type PaymentMethod } from "@/lib/paymentMethodSession";
 
-export type PaymentMethod = "pix" | "vr" | "alelo" | "credit";
+export type { PaymentMethod };
 
 // VR só aparece com VITE_VR_ENABLED=true (.env) — fica escondido até a homologação na VR.
 const VR_ENABLED = import.meta.env.VITE_VR_ENABLED === "true";
 // Alelo (via Cielo): aparece para todos com VITE_ALELO_ENABLED=true (aberta em 13/10).
 // Quem pode pagar é decidido no servidor (ALELO_ENABLED + ALELO_QA_EMAILS, se preenchida).
 const ALELO_ENABLED = import.meta.env.VITE_ALELO_ENABLED === "true";
-
-// PIX5 vale para PIX, VR e Alelo.
-const isPixLike = (m: PaymentMethod | null) => m === "pix" || m === "vr" || m === "alelo";
 
 interface PaymentMethodSelectorProps {
   className?: string;
@@ -30,7 +28,9 @@ const PaymentMethodSelector = ({
   totalNonShippingItems,
   onMethodChange,
 }: PaymentMethodSelectorProps) => {
-  const [selected, setSelected] = useState<PaymentMethod | null>(null);
+  const [selected, setSelected] = useState<PaymentMethod | null>(() =>
+    restorePaymentMethod(useCartStore.getState().discountCodes)
+  );
   const [applying, setApplying] = useState(false);
   const { discountCodes, applyDiscountCode, removeDiscountCode } = useCartStore();
 
@@ -86,11 +86,13 @@ const PaymentMethodSelector = ({
           return;
         }
       } else {
-        if (isPixLike(selected)) {
+        // Cartão não leva o desconto do PIX, mesmo que o código tenha sido digitado.
+        if (discountCodes.some((dc) => isPixCoupon(dc.code))) {
           await removeDiscountCode();
         }
         setSelected(method);
       }
+      savePaymentMethod(method);
       onMethodChange?.(method);
     } finally {
       setApplying(false);

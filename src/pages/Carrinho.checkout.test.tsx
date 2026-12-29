@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const h = vi.hoisted(() => ({
   fetchCartFull: vi.fn(), toastError: vi.fn(), toastWarning: vi.fn(), open: vi.fn(),
+  applyCodes: vi.fn(), removeCodes: vi.fn(), syncShippingLine: vi.fn(),
   address: { id: "addr1", recipient_name: "Ana Lima", street: "Rua A", number: "1", cep: "12200000", city: "São José dos Campos", state: "SP", phone: "12999999999" },
   quote: null as null | { quote_id: string; fee_cents: number; duration_minutes: number },
 }));
@@ -16,10 +17,13 @@ vi.mock("@/lib/shopify", async (orig) => ({
   fetchCartFull: h.fetchCartFull,
   storefrontApiRequest: vi.fn().mockResolvedValue({ data: { products: { edges: [] } } }),
   fetchShopifyCart: vi.fn().mockResolvedValue({ totalQuantity: 7 }),
+  applyDiscountCodesToCart: h.applyCodes,
+  removeDiscountCodesFromCart: h.removeCodes,
   setCartAttributes: vi.fn().mockResolvedValue({ success: true }),
   setCartDeliveryAddress: vi.fn().mockResolvedValue({ success: true }),
   setCartBuyerIdentity: vi.fn().mockResolvedValue({ success: true }),
 }));
+vi.mock("@/lib/shippingLine", () => ({ syncShippingLine: h.syncShippingLine }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1", email: "a@b.c" } }) }));
 vi.mock("@/hooks/useAddresses", () => ({ useAddresses: () => ({ data: [h.address] }) }));
 vi.mock("@/hooks/useProfile", () => ({ useProfile: () => ({ data: { phone: null } }) }));
@@ -38,7 +42,14 @@ vi.mock("@/components/DeliveryAddressSelector", async () => {
   }
   return { default: FakeAddressSelector };
 });
-vi.mock("@/components/ShippingMethodSelector", () => ({ default: () => null }));
+vi.mock("@/components/ShippingMethodSelector", async () => {
+  const { useEffect } = await import("react");
+  function FakeShipping({ onQuoteChange }: { onQuoteChange: (id: string | null, fee: number) => void }) {
+    useEffect(() => { if (h.quote) onQuoteChange(h.quote.quote_id, h.quote.fee_cents); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    return null;
+  }
+  return { default: FakeShipping };
+});
 vi.mock("@/components/PaymentMethodSelector", () => ({
   default: ({ onMethodChange }: { onMethodChange: (m: string) => void }) => (
     <>{["pix", "credit", "vr", "alelo"].map((m) => <button key={m} onClick={() => onMethodChange(m)}>{m}</button>)}</>
@@ -47,10 +58,16 @@ vi.mock("@/components/PaymentMethodSelector", () => ({
 
 import Carrinho from "./Carrinho";
 import { useCartStore } from "@/stores/cartStore";
+import { SHIPPING_VARIANT_ID } from "@/config/shipping";
+import { savePaymentMethod } from "@/lib/paymentMethodSession";
 
-const cart = (qty: number) => ({
-  checkoutUrl: "https://checkout.jilomarmitas.com/x", cost: null, discountAllocations: [],
-  lines: { edges: [{ node: { id: "l1", quantity: qty, merchandise: { id: "v1" }, discountAllocations: [] } }] },
+const PIX5 = [{ code: "PIX5", applicable: true }];
+const cart = (qty: number, discountCodes: Array<{ code: string; applicable: boolean }> = [], fee?: string) => ({
+  checkoutUrl: "https://checkout.jilomarmitas.com/x", cost: null, discountAllocations: [], discountCodes,
+  lines: { edges: [
+    { node: { id: "l1", quantity: qty, merchandise: { id: "v1" }, discountAllocations: [] } },
+    ...(fee ? [{ node: { id: "f1", quantity: 1, merchandise: { id: SHIPPING_VARIANT_ID, price: { amount: fee } }, discountAllocations: [] } }] : []),
+  ] },
 });
 const setLocal = (quantity: number) =>
   useCartStore.setState({
@@ -62,11 +79,12 @@ const mount = () =>
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Carrinho /></MemoryRouter></QueryClientProvider>);
 
 describe("Carrinho → pagamento (R104)", () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("open", h.open); window.open = h.open as never; });
+  beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); h.quote = null; useCartStore.setState({ pixReconciled: false });
+    h.applyCodes.mockResolvedValue({ success: true, discountCodes: PIX5 }); h.removeCodes.mockResolvedValue({ success: true }); vi.stubGlobal("open", h.open); window.open = h.open as never; });
   afterEach(cleanup);
 
   it.each(["pix", "credit"])("7 marmitas com %s abre o checkout da Shopify", async (m) => {
-    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7)); mount();
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7, m === "pix" ? PIX5 : [])); mount();
     fireEvent.click(screen.getByText(m));
     fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
     await waitFor(() => expect(h.open).toHaveBeenCalledTimes(1));
@@ -74,7 +92,7 @@ describe("Carrinho → pagamento (R104)", () => {
   });
 
   it.each([["vr", /Pagar com VR/], ["alelo", /Pagar com Alelo/]])("7 marmitas com %s abre o cartão", async (m, label) => {
-    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7)); mount();
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
     fireEvent.click(screen.getByText(m));
     fireEvent.click(await screen.findByRole("button", { name: label }));
     expect(await screen.findByText(`dialogo-${m}`)).toBeTruthy();
@@ -106,10 +124,71 @@ describe("Carrinho → pagamento (R104)", () => {
 
   it("Shopify fora do ar: não libera pagamento", async () => {
     setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7)); mount();
+    fireEvent.click(screen.getByText("credit"));
     const btn = await screen.findByRole("button", { name: /Ir para o Checkout/ });
     h.fetchCartFull.mockRejectedValue(new Error("offline"));
     fireEvent.click(btn);
     await waitFor(() => expect(h.toastError).toHaveBeenCalled());
     expect(h.open).not.toHaveBeenCalled();
+  });
+
+  it("R105: sem escolher a forma de pagamento, não libera", async () => {
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7)); mount();
+    const btn = await screen.findByRole("button", { name: /Escolha como quer pagar/ });
+    expect(btn.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("R105: recarregou com PIX escolhido → o desconto e a escolha continuam", async () => {
+    setLocal(7); useCartStore.setState({ discountCodes: PIX5 }); savePaymentMethod("pix");
+    h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
+    fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
+    await waitFor(() => expect(h.open).toHaveBeenCalledTimes(1));
+    expect(h.removeCodes).not.toHaveBeenCalled();
+    expect(useCartStore.getState().discountCodes).toEqual(PIX5);
+  });
+
+  it("R57: aba nova com PIX5 antigo → o desconto sai e pede a forma de pagamento", async () => {
+    setLocal(7); useCartStore.setState({ discountCodes: PIX5 });
+    h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
+    await waitFor(() => expect(h.removeCodes).toHaveBeenCalled());
+    expect(await screen.findByRole("button", { name: /Escolha como quer pagar/ })).toBeTruthy();
+  });
+
+  it("R105: PIX escolhido mas sem desconto na Shopify → aplica e pede para conferir", async () => {
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7)); mount();
+    fireEvent.click(screen.getByText("pix"));
+    fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
+    await waitFor(() => expect(h.applyCodes).toHaveBeenCalledWith("c1", ["PIX5"]));
+    expect(h.open).not.toHaveBeenCalled();
+  });
+
+  it("R105: cartão com PIX5 na Shopify → tira o desconto e não abre", async () => {
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
+    fireEvent.click(screen.getByText("credit"));
+    fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
+    await waitFor(() => expect(h.removeCodes).toHaveBeenCalled());
+    expect(h.open).not.toHaveBeenCalled();
+  });
+
+  it("PIX com outro cupom que o cliente preferiu: respeita o cupom", async () => {
+    setLocal(7); h.fetchCartFull.mockResolvedValue(cart(7, [{ code: "JOAO", applicable: true }])); mount();
+    fireEvent.click(screen.getByText("pix"));
+    fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
+    await waitFor(() => expect(h.open).toHaveBeenCalledTimes(1));
+    expect(h.applyCodes).not.toHaveBeenCalled();
+  });
+
+  it.each([["16.20", true], ["9.90", false]])("R106: cotado 16,20 e frete na Shopify %s → libera: %s", async (fee, ok) => {
+    h.quote = { quote_id: "q1", fee_cents: 1620, duration_minutes: 20 };
+    setLocal(6); h.fetchCartFull.mockResolvedValue(cart(6, [], fee as string)); mount();
+    fireEvent.click(screen.getByText("credit"));
+    fireEvent.click(await screen.findByRole("button", { name: /Ir para o Checkout/ }));
+    if (ok) {
+      await waitFor(() => expect(h.open).toHaveBeenCalledTimes(1));
+      expect(h.syncShippingLine).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(h.syncShippingLine).toHaveBeenCalledWith(1620));
+      expect(h.open).not.toHaveBeenCalled();
+    }
   });
 });

@@ -9,7 +9,7 @@ import { isShippingVariant } from "@/config/shipping";
 export interface ServerCartLine {
   id: string;
   quantity: number;
-  merchandise: { id: string };
+  merchandise: { id: string; price?: { amount: string } };
 }
 
 interface LocalLine {

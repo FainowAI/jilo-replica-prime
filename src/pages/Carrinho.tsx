@@ -12,7 +12,9 @@ import AnnouncementBar from "@/components/sections/AnnouncementBar";
 import Header from "@/components/sections/Header";
 import Footer from "@/components/sections/Footer";
 import BenefitsSummary from "@/components/BenefitsSummary";
-import PaymentMethodSelector, { type PaymentMethod } from "@/components/PaymentMethodSelector";
+import PaymentMethodSelector from "@/components/PaymentMethodSelector";
+import { discountMatchesMethod, isPixLike, restorePaymentMethod, type PaymentMethod } from "@/lib/paymentMethodSession";
+import { syncShippingLine } from "@/lib/shippingLine";
 import VrCardDialog from "@/components/VrCardDialog";
 import AleloCardDialog from "@/components/AleloCardDialog";
 import type { VrCheckoutInput } from "@/lib/vr/client";
@@ -62,7 +64,9 @@ const Carrinho = () => {
   const [activeQuoteId, setActiveQuoteId] = useState<string | null>(null);
   const [activeShippingFeeCents, setActiveShippingFeeCents] = useState(0);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(() =>
+    restorePaymentMethod(useCartStore.getState().discountCodes)
+  );
   const [vrDialogOpen, setVrDialogOpen] = useState(false);
   const [aleloDialogOpen, setAleloDialogOpen] = useState(false);
   const { data: addresses } = useAddresses();
@@ -132,16 +136,18 @@ const Carrinho = () => {
   const freightSyncingWhilePaid =
     !free && activeQuoteId !== null && !shopifyHasShippingLine; // adicionando a linha
 
-  // canCheckout cobre 4 condições:
+  // canCheckout cobre 5 condições:
   // 1. Endereço entregável (SJC)
   // 2. Frete resolvido — grátis (≥7) ou quote Uber ativa
   // 3. Quantidade válida pela R56 (avulso < 7 ou múltiplos de 7)
   // 4. Estado do frete no Shopify Cart correto (R59) — imune a descontos
+  // 5. Forma de pagamento escolhida (R105): sem ela, quem pagava no PIX perdia os 5%
   const canCheckout =
     deliveryCheck?.isDeliverable === true &&
     (free || activeQuoteId !== null) &&
     isQuantityValid &&
-    freightStateOk;
+    freightStateOk &&
+    paymentMethod !== null;
 
   useEffect(() => {
     syncCart();
@@ -243,18 +249,45 @@ const Carrinho = () => {
   const vrCheckoutInput = buildVrCheckoutInput();
 
   // R104: última conferência antes de cobrar. Relê o carrinho NA SHOPIFY e só libera se a
-  // quantidade e o frete de lá obedecem à regra. Falha fechado: sem resposta, não libera.
+  // quantidade, o frete (presença e VALOR) e o desconto de lá obedecem à regra. O que estiver
+  // errado é corrigido e o cliente confere o novo total antes de tentar de novo (R105/R106).
+  // Falha fechado: sem resposta, não libera.
   const verifyCartWithShopify = useCallback(async (): Promise<boolean> => {
     const cartId = useCartStore.getState().cartId;
-    if (!cartId) return false;
+    if (!cartId || !paymentMethod) return false;
     try {
       const cart = await fetchCartFull(cartId);
       if (!cart) throw new Error("carrinho não encontrado");
       const lines: ServerCartLine[] = cart.lines.edges.map((e: { node: ServerCartLine }) => e.node);
       const realCount = countServerMarmitas(lines);
-      const hasShippingLine = lines.some((l) => isShippingVariant(l.merchandise.id) && l.quantity > 0);
+      const shippingLine = lines.find((l) => isShippingVariant(l.merchandise.id) && l.quantity > 0);
+      const hasShippingLine = !!shippingLine;
       const freightOk = isFreeShipping(realCount) ? !hasShippingLine : hasShippingLine;
       if (realCount > 0 && realCount === totalNonShippingItems && isValidKitQuantity(realCount) && freightOk) {
+        // R106: a variant de frete é uma só para a loja toda; outro cliente cotando ao mesmo
+        // tempo troca o preço dela. Confere se o valor na Shopify é o da cotação DESTE cliente.
+        const serverFeeCents = Math.round(parseFloat(shippingLine?.merchandise.price?.amount ?? "0") * 100);
+        if (shippingLine && serverFeeCents !== activeShippingFeeCents) {
+          await syncShippingLine(activeShippingFeeCents);
+          await refreshCartDetails();
+          toast.error("Atualizamos o valor do frete. Confira o total e toque de novo para pagar.");
+          return false;
+        }
+        if (!discountMatchesMethod(paymentMethod, cart.discountCodes ?? [])) {
+          if (isPixLike(paymentMethod)) {
+            const result = await applyDiscountCode(getPixCouponForCart(realCount).code);
+            toast.error(
+              result.applicable
+                ? "Aplicamos seu desconto de 5%. Confira o total e toque de novo para pagar."
+                : "Não foi possível aplicar o desconto de 5%. Tente novamente."
+            );
+          } else {
+            await removeDiscountCode();
+            await refreshCartDetails();
+            toast.error("O desconto de 5% vale para PIX, VR e Alelo. Confira o novo total e toque de novo para pagar.");
+          }
+          return false;
+        }
         return true;
       }
       await refreshCartDetails();
@@ -264,7 +297,7 @@ const Carrinho = () => {
       toast.error("Não foi possível conferir seu carrinho. Tente novamente.");
     }
     return false;
-  }, [totalNonShippingItems, refreshCartDetails]);
+  }, [totalNonShippingItems, refreshCartDetails, paymentMethod, activeShippingFeeCents, applyDiscountCode, removeDiscountCode]);
 
   // Prepara o cart (atributos, endereço, buyerIdentity) e devolve o checkoutUrl FRESCO.
   // Tudo fail-silent (R26). buyerIdentity amarra o pedido ao customer do login (R81);
@@ -780,6 +813,8 @@ const Carrinho = () => {
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Atualizando frete grátis…
                   </>
+                ) : !paymentMethod ? (
+                  "Escolha como quer pagar"
                 ) : !user ? (
                   <>
                     Entrar para finalizar

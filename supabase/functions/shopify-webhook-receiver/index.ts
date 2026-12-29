@@ -5,7 +5,7 @@ import { getShopifyAdminToken, forceRefreshShopifyAdminToken } from "../_shared/
 import { mapFinancialStatus } from "../_shared/order-status-map.ts";
 import { resolveOrderPaymentMethod } from "../_shared/order-payment-method.ts";
 import { readRawBody, verifyShopifyHmac } from "../_shared/shopify-webhook-body.ts";
-import { toE164BR } from "../_shared/phone.ts";
+import { firstValidPhoneE164 } from "../_shared/phone.ts";
 
 const SHOPIFY_SHIPPING_VARIANT_GID = Deno.env.get("SHOPIFY_SHIPPING_VARIANT_ID") ?? "";
 
@@ -143,7 +143,14 @@ async function resolveShippingAddress(payload: any): Promise<Record<string, unkn
     first_name: firstName,
     last_name: lastName,
     name: addr.recipient_name,
-    phone: toE164BR(addr.phone), // telefone do endereço (com DDD), usado para combinar a entrega / Uber.
+    // Telefone do endereço (com DDD); endereço antigo sem telefone cai no de quem comprou.
+    // A Shopify RECUSA o endereço de entrega sem telefone (R107).
+    phone: firstValidPhoneE164(
+      addr.phone,
+      payload.billing_address?.phone,
+      payload.phone,
+      payload.customer?.phone
+    ),
   };
 }
 
@@ -270,6 +277,9 @@ async function setShopifyOrderShippingAddress(
       countryCode: addr.country_code ?? null,
     };
     if (addr.address2) shippingAddress.address2 = addr.address2;
+    // R107: sem telefone a Shopify devolve userErrors [shippingAddress, phone] e o pedido
+    // fica sem endereço de entrega (foi o que aconteceu do #1072 ao #1095).
+    if (addr.phone) shippingAddress.phone = addr.phone;
 
     const res = await callShopifyAdmin({
       query: ORDER_UPDATE_MUTATION,
