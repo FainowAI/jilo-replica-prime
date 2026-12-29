@@ -129,6 +129,6 @@ Escala oficial (planilha) — confirmada via Shopify Admin API em Junho 2026. É
 - A tabela `kit_templates` no Supabase NÃO é consumida pelo frontend — é preparação para admin futuro.
 - A tabela `kit_discount_tiers` no Supabase NÃO é consumida pelo frontend — os tiers estão hardcoded em `KIT_SIZES`/`KIT_TIERS`.
 - O preço estimado usa média simples dos preços dos pratos × quantidade — pode divergir do real se pratos tiverem preços muito diferentes.
-- Kit temático distribui quantidade igualmente entre todos os pratos da Collection — se a Collection tiver 3 pratos e o kit for de 7, a distribuição será 3+2+2.
+- Kit temático distribui quantidade igualmente entre todos os pratos **com estoque** da Collection (R104; antes o esgotado era pulado depois da divisão e o kit saía com menos de 7) — se a Collection tiver 3 pratos e o kit for de 7, a distribuição será 3+2+2.
 - Kit livre valida mínimo 7 e múltiplos de 7 sem teto superior — 35, 42 e acima são válidos; o desconto estimado continua saturando em 20% para quantidades >= 28.
 - A Collection no Shopify precisa existir com o handle correto (kit-leveza, kit-sabor, etc.) — se não existir, o preço aparece como "—" no WeeklyKits e a grid fica vazia no Kit.

@@ -409,12 +409,14 @@ export function FullMenu() {
                                                             </div>
 
                                                             <button
-                                                                disabled={isLoading}
+                                                                disabled={isLoading || !product.node.variants.edges[0]?.node.availableForSale}
                                                                 onClick={(e) => { e.preventDefault(); handleAdd(product); }}
                                                                 className="w-full bg-[#1e3a1e] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-[#1e3a1e]/90 transition-all duration-300 font-sans text-[12px] tracking-[0.72px] disabled:opacity-50"
                                                             >
                                                                 {isLoading ? (
                                                                     <Loader2 className="w-4 h-4 animate-spin" />
+                                                                ) : !product.node.variants.edges[0]?.node.availableForSale ? (
+                                                                    <>ESGOTADO</>
                                                                 ) : (
                                                                     <>
                                                                         <ShoppingBag className="w-4 h-4" />

@@ -280,10 +280,10 @@ export default function KitLivre() {
                                   {selectedQty === 0 ? (
                                     <button
                                       onClick={() => updateQuantity(variantId, product, 1)}
+                                      disabled={!product.node.variants.edges[0]?.node.availableForSale}
                                       className="w-full py-2.5 bg-[#1e3a1e] text-white rounded-xl text-xs font-bold font-sans hover:bg-[#1e3a1e]/90 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
                                     >
-                                      <Plus className="w-3.5 h-3.5" />
-                                      Adicionar
+                                      {!product.node.variants.edges[0]?.node.availableForSale ? "Esgotado" : <><Plus className="w-3.5 h-3.5" /> Adicionar</>}
                                     </button>
                                   ) : (
                                     <div className="flex items-center justify-between bg-[#1e3a1e]/5 rounded-xl px-1 py-1">

@@ -79,10 +79,10 @@ const ProductCard = ({ product }: { product: ShopifyProduct }) => {
       <div className="px-4 pb-4">
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAdd(); }}
-          disabled={isLoading}
+          disabled={isLoading || !variant?.availableForSale}
           className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-2.5 text-sm font-semibold font-sans hover:bg-primary/90 transition-colors disabled:opacity-50"
         >
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar</>}
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : !variant?.availableForSale ? "Esgotado" : <><Plus className="h-4 w-4" /> Adicionar</>}
         </button>
       </div>
     </Link>
