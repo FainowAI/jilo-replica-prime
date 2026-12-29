@@ -1,11 +1,12 @@
 # Estado do projeto Jilo
 
-> **EM ANDAMENTO — Carrinho segue o estoque da Shopify (2026-12-29, branch `fix/carrinho-estoque-kit-frete`, NÃO publicado):**
-> - **Motivo:** pedidos do site fora da regra: #1044 (13), #1068 (24), #1091 (13), #1094 (6, sem frete), #1095 (18). A Shopify recusa/reduz item sem estoque só com `warnings`; o front contava o item mesmo assim. Reproduzido em produção em 29/12 (kit de 7 com 1 esgotado = "frete grátis" com 6 na Shopify).
-> - **Feito (código):** R104, ver `fluxo-carrinho-checkout.md`. `tsc` e build ok, Vitest 110/110. **Não testado em navegador.**
-> - **Feito na Shopify (29/12, ok do Luiz):** cupom `100teste` desativado; Estrogonofe de Frango, Cubo Grelhado, Escondidinho e Picadinho em DRAFT por estoque zerado — **voltar para ACTIVE quando houver estoque ou após publicar a correção**.
-> - **Próximo passo:** testar em navegador (prato esgotado, 6, 7, 12 e 14 un.; PIX, cartão, VR/Alelo), merge e publish no Lovable.
-> - **Fica de fora:** PIX5 removido no reload (R57); PIX5 pago no cartão; carrinho alterado com checkout aberto (exige Function via app público, plano Basic); preço único da variant de frete.
+> **2026-12-29 — Carrinho segue o estoque da Shopify (R104), PUBLICADO (PR #32, bundle `index-ByvHow5h.js`):**
+> - **Motivo:** #1044, #1068, #1091, #1094 e #1095 saíram fora da regra; a Shopify recusava item sem estoque só com `warnings` e o front contava mesmo assim.
+> - **Conferido em produção (Chrome e navegador limpo, 29/12):** carrinho antigo com item fantasma cai de 7 para 6, avisa e exige frete; Escondidinho e Picadinho (estoque 0) aparecem como "Esgotado" e travados. Na prévia: 6, 7, 12 e 14 un. e totais de PIX/VR/Alelo/cartão. Vitest 119/119.
+> - **Não verificado:** clique final de pagamento com cliente logado no site real (coberto só por teste automatizado, `Carrinho.checkout.test.tsx`).
+> - **Shopify:** `100teste` desativado; os 26 pratos em ACTIVE (esgotado aparece travado, não precisa mais ir para DRAFT).
+> - **Endereço/telefone:** desde o #1072 (07/12) o pedido do site chega com `shippingAddress` nulo e endereço + telefone em `billingAddress` (digitados no checkout, são de quem paga). `addresses.phone` existe em produção. Causa do `shippingAddress` nulo não investigada.
+> - **Em aberto:** PIX5 removido no reload (R57); PIX5 pago no cartão; carrinho alterado com checkout aberto (exige Function via app público, plano Basic); preço único da variant de frete.
 
 > **EM ANDAMENTO — Informação nutricional nas páginas de produto (2026-12-17, branch `info-nutricional-produto`, NÃO publicado):** faixa de macros + card "Informação nutricional" em `Product.tsx`; dados em metafields Shopify (`custom.proteina_g/carboidrato_g/gordura_g/energia_kcal`); aguardando publish Lovable. R103. Build e Vitest 91/91 ok.
 
