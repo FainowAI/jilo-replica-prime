@@ -208,7 +208,8 @@ describe("Carrinho → pagamento (R104)", () => {
     setLocal(7); useCartStore.setState({ discountCodes: PIX5 }); savePaymentMethod("pix");
     h.fetchCartFull.mockResolvedValue(cart(7, PIX5)); mount();
     await screen.findByRole("button", { name: /Ir para o Checkout/ });
-    fireEvent.click(screen.getByText("Remover", { selector: "button.text-xs" }));
+    const removers = screen.getAllByText("Remover");
+    fireEvent.click(removers[removers.length - 1]); // o último é o do cupom; os outros são dos pratos
     expect(await screen.findByRole("button", { name: /Escolha como quer pagar/ })).toBeTruthy();
     expect(sessionStorage.length).toBe(0);
   });
